@@ -11,6 +11,8 @@ UnhobbleX is a Windows tool, so this plugin does not reimplement it. It:
 3. runs `UnhobbleX.exe` inside that game's Proton prefix, so the official panel does the setup
 4. restores the game's original `PhysXLoader.dll` natively (no Wine) if setup was done
 
+**Multithreaded CPU PhysX for classic games, one tap away on your Steam Deck.** ([promo kit](docs/PROMO.md))
+
 ## Screenshots
 ![Quick Access menu](docs/img/menu.png)
 
