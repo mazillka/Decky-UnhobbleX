@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import urllib.request
 import zipfile
+import zlib
 from pathlib import Path
 
 import decky
@@ -17,20 +18,27 @@ STEAM = HOME / ".local/share/Steam"
 # Outside the plugin dir so Decky updates don't wipe the download.
 TOOL_DIR = HOME / ".local/share/decky-unhobblex"
 EXE = "UnhobbleX.exe"
-
-# appid -> (name, loader folder relative to the install dir). From UnhobbleX tools/UnhobbleX/Games.cs.
-GAMES = {
-    49520: ("Borderlands 2", "Binaries/Win32"),
-    43110: ("Metro 2033", ""),
-    43160: ("Metro: Last Light", ""),
-    50130: ("Mafia II", "pc"),
-    50280: ("Mafia II Public Demo", "pc"),
-    35140: ("Batman: Arkham Asylum GOTY", "Binaries"),
-    200260: ("Batman: Arkham City GOTY", "Binaries/Win32"),
-    17410: ("Mirror's Edge (experimental)", "Binaries"),
-}
 ORIG = "PhysXLoader.dll.orig"
 ADDED = "PhysXLoader.dll.fixphysx-added"  # UnhobbleX marker: the game had no local loader
+MARKER = b"physx_loader attach"  # text every build of UnhobbleX's loader contains
+EXTRA_FILES = ["physx_par.txt", "physx_processor.txt", "physx_loader.log", "unhobblex_working.txt"]
+
+# Mirrors UnhobbleX tools/UnhobbleX/Games.cs. `sub`: folder holding PhysXLoader.dll.
+# `core`: (size, crc32) of the game's own PhysXCore.dll that UnhobbleX verifies. Games with a core are handled
+# natively here (same steps as UnhobbleX's Install/Remove). The rest need the official panel (runtime pinning etc.).
+GAMES = {
+    49520: dict(name="Borderlands 2", sub="Binaries/Win32", exe="Borderlands2.exe", core=(4318208, 0x986310DD),
+                hint="In game: Video > PhysX Effects: Medium or High"),
+    43160: dict(name="Metro: Last Light", sub="", exe="MetroLL.exe", core=(3421504, 0x31808860), threads=12,
+                needs=["cudart32_41_22.dll"], hint="Original game only (not Redux)"),
+    200260: dict(name="Batman: Arkham City GOTY", sub="Binaries/Win32", exe="BatmanAC.exe", core=(3569000, 0x0048B81F),
+                 hint="In game: PhysX set to Normal or High"),
+    43110: dict(name="Metro 2033", sub="", exe="metro2033.exe"),
+    50130: dict(name="Mafia II", sub="pc", exe="mafia2.exe"),
+    50280: dict(name="Mafia II Public Demo", sub="pc", exe="mafia2.exe"),
+    35140: dict(name="Batman: Arkham Asylum GOTY", sub="Binaries", exe="ShippingPC-BmGame.exe"),
+    17410: dict(name="Mirror's Edge (experimental)", sub="Binaries", exe="MirrorsEdge.exe"),
+}
 
 
 def _libraries():
@@ -48,7 +56,16 @@ def _find(appid):
         if acf.exists():
             m = re.search(r'"installdir"\s+"([^"]+)"', acf.read_text(errors="ignore"))
             if m:
-                return lib / "steamapps/common" / m.group(1) / GAMES[appid][1], lib
+                return lib / "steamapps/common" / m.group(1) / GAMES[appid]["sub"], lib
+    return None
+
+
+def _prefix(appid):
+    """Steam keeps the prefix in its main library even for games installed on an SD card, so look everywhere."""
+    for lib in _libraries():
+        p = lib / f"steamapps/compatdata/{appid}"
+        if p.exists():
+            return p
     return None
 
 
@@ -64,19 +81,21 @@ def _proton(appid):
             return p
     found = []
     for lib in _libraries():
-        found += [p for p in (lib / "steamapps/common").glob("Proton*/proton")]
+        found += list((lib / "steamapps/common").glob("Proton*/proton"))
     # The prefix remembers the Proton that made it ("11.0-100"); an older Proton must not touch it.
-    f = _find(appid)
-    ver = f[1] / f"steamapps/compatdata/{appid}/version" if f else None
+    pre = _prefix(appid)
+    ver = pre / "version" if pre else None
     if ver and ver.exists():
         want = ver.read_text().strip().split("-")[0]
         for p in found:
             if re.search(r"Proton (Hotfix|%s)\b" % re.escape(want), p.parent.name) and "Experimental" not in p.parent.name:
                 return p
+
     # shortcut: no mapping and no prefix version: newest numbered Proton.
     def key(p):
         m = re.search(r"Proton (\d+)\.(\d+)", p.parent.name)
         return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+
     return max(found, key=key) if found else None
 
 
@@ -85,22 +104,86 @@ def _tool_exe():
     return hits[0] if hits else None
 
 
+def _our_loader():
+    hits = list(TOOL_DIR.rglob("loader/PhysXLoader.dll"))
+    return hits[0] if hits else None
+
+
+def _crc(path):
+    return zlib.crc32(path.read_bytes()) & 0xFFFFFFFF
+
+
+def _is_ours(path):
+    try:
+        return MARKER in path.read_bytes()
+    except OSError:
+        return False
+
+
+def _running(exe):
+    for p in Path("/proc").glob("[0-9]*/cmdline"):
+        try:
+            if exe.lower().encode() in p.read_bytes().lower():
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def _default_threads(g):
+    if g.get("threads"):
+        return g["threads"]
+    return 12 if (os.cpu_count() or 0) >= 16 else 8
+
+
+def _status(appid, d):
+    """-> (state, detail). state: enabled | off | unsupported | broken | panel"""
+    g = GAMES[appid]
+    loader = d / "PhysXLoader.dll"
+    if not g.get("core"):
+        active = (d / ORIG).exists() or (d / ADDED).exists()
+        return "panel", "UnhobbleX set up (use the panel)" if active else "Needs the UnhobbleX panel"
+    core = d / "PhysXCore.dll"
+    if not core.exists():
+        return "broken", "PhysXCore.dll is missing: verify the game files in Steam"
+    if core.stat().st_size != g["core"][0] or _crc(core) != g["core"][1]:
+        return "unsupported", "This game version has a PhysX build UnhobbleX doesn't know"
+    for n in g.get("needs", []):
+        if not (d / n).exists():
+            return "broken", f"{n} is missing: verify the game files in Steam"
+    if loader.exists() and _is_ours(loader):
+        return "enabled", "UnhobbleX is active"
+    return "off", "Original PhysX"
+
+
+def _threads_of(d):
+    try:
+        return int((d / "physx_par.txt").read_text().strip())
+    except (OSError, ValueError):
+        return None
+
+
 class Plugin:
     async def scan(self):
         games = []
-        for appid, (name, _) in GAMES.items():
+        for appid, g in GAMES.items():
             f = _find(appid)
             if not f:
                 continue
             d = f[0]
+            state, detail = _status(appid, d)
             games.append({
-                "appid": appid,
-                "name": name,
-                "setup": (d / ORIG).exists() or (d / ADDED).exists(),
-                "prefix": (f[1] / f"steamapps/compatdata/{appid}").exists(),
+                "appid": appid, "name": g["name"], "state": state, "detail": detail,
+                "native": bool(g.get("core")), "hint": g.get("hint", ""),
+                "threads": _threads_of(d) or _default_threads(g),
+                "prefix": _prefix(appid) is not None,
+                "running": _running(g["exe"]),
             })
-        return {"games": games, "tool": _tool_exe() is not None}
+        exe = _tool_exe()
+        ver = exe.parent.name.replace("UnhobbleX-", "") if exe else ""
+        return {"games": games, "tool": exe is not None, "version": ver, "cpus": os.cpu_count() or 8}
 
+    # ---- download -------------------------------------------------------------------------
     async def install_tool(self):
         return await asyncio.to_thread(self._install_tool)
 
@@ -126,21 +209,93 @@ class Plugin:
             with zipfile.ZipFile(zp) as z:
                 z.extractall(TOOL_DIR)  # zipfile strips absolute/.. members
             zp.unlink()
-            if not _tool_exe():
-                return {"ok": False, "msg": f"{EXE} not found in the release"}
-            return {"ok": True, "msg": f"Installed {rel.get('tag_name', '')} (checksum verified)"}
+            if not _tool_exe() or not _our_loader():
+                return {"ok": False, "msg": "Unexpected release layout"}
+            return {"ok": True, "msg": f"Downloaded UnhobbleX {rel.get('tag_name', '')} (checksum verified)"}
         except Exception as e:
             decky.logger.exception("install_tool")
             return {"ok": False, "msg": str(e)}
 
+    # ---- native enable / disable (same steps as UnhobbleX Install / Remove) -----------------
+    async def enable(self, appid: int, threads: int = 0):
+        g, f = GAMES.get(appid), _find(appid)
+        if not g or not f or not g.get("core"):
+            return {"ok": False, "msg": "Not supported natively"}
+        d = f[0]
+        state, detail = _status(appid, d)
+        if state not in ("off", "enabled"):
+            return {"ok": False, "msg": detail}
+        if _running(g["exe"]):
+            return {"ok": False, "msg": "Close the game first"}
+        if not _our_loader():
+            r = await self.install_tool()
+            if not r["ok"]:
+                return r
+        try:
+            ours, loader, orig = _our_loader(), d / "PhysXLoader.dll", d / ORIG
+            if state == "off":
+                if not orig.exists():
+                    shutil.copyfile(loader, orig)
+                elif orig.read_bytes() != loader.read_bytes():  # game was updated: keep what must come back
+                    prev = d / (ORIG + ".previous")
+                    if not prev.exists():
+                        shutil.copyfile(orig, prev)
+                    shutil.copyfile(loader, orig)
+            tmp = d / "PhysXLoader.dll.new"
+            shutil.copyfile(ours, tmp)
+            os.replace(tmp, loader)
+            n = max(1, min(32, int(threads or _threads_of(d) or _default_threads(g))))
+            (d / "physx_par.txt").write_text(str(n))
+            return {"ok": True, "msg": f"UnhobbleX enabled ({n} threads)"}
+        except OSError as e:
+            decky.logger.exception("enable")
+            return {"ok": False, "msg": str(e)}
+
+    async def disable(self, appid: int):
+        g, f = GAMES.get(appid), _find(appid)
+        if not g or not f:
+            return {"ok": False, "msg": "Game not found"}
+        d = f[0]
+        if _running(g["exe"]):
+            return {"ok": False, "msg": "Close the game first"}
+        loader, orig, added = d / "PhysXLoader.dll", d / ORIG, d / ADDED
+        try:
+            if loader.exists() and _is_ours(loader):
+                if orig.exists():
+                    shutil.copyfile(orig, loader)
+                elif added.exists():
+                    loader.unlink()
+                else:
+                    return {"ok": False, "msg": "No backup of the original loader: verify game files in Steam"}
+            added.unlink(missing_ok=True)
+            for n in EXTRA_FILES:
+                (d / n).unlink(missing_ok=True)
+            shutil.rmtree(d / "UnhobbleX_PhysX", ignore_errors=True)
+            return {"ok": True, "msg": "Original PhysX restored"}
+        except OSError as e:
+            decky.logger.exception("disable")
+            return {"ok": False, "msg": str(e)}
+
+    async def set_threads(self, appid: int, threads: int):
+        f = _find(appid)
+        if not f:
+            return {"ok": False, "msg": "Game not found"}
+        d = f[0]
+        if not _is_ours(d / "PhysXLoader.dll"):
+            return {"ok": False, "msg": "Enable UnhobbleX first"}
+        n = max(1, min(32, int(threads)))
+        (d / "physx_par.txt").write_text(str(n))
+        return {"ok": True, "msg": f"{n} physics threads (applies at next game start)"}
+
+    # ---- official panel (for games that need runtime pinning) ----------------------------------
     async def open_panel(self, appid: int):
         exe, proton, f = _tool_exe(), _proton(appid), _find(appid)
         if not exe:
-            return {"ok": False, "msg": "Install UnhobbleX first"}
+            return {"ok": False, "msg": "Download UnhobbleX first"}
         if not proton or not f:
             return {"ok": False, "msg": "Proton or game not found"}
-        prefix = f[1] / f"steamapps/compatdata/{appid}"
-        if not prefix.exists():
+        prefix = _prefix(appid)
+        if not prefix:
             return {"ok": False, "msg": "Run the game once with Proton first (no prefix yet)"}
         env = dict(os.environ,
                    DISPLAY=os.environ.get("DISPLAY") or ":0",  # Decky's backend has none; :0 is Steam's / the desktop X
@@ -150,20 +305,4 @@ class Plugin:
                    SteamAppId=str(appid))
         subprocess.Popen([str(proton), "run", str(exe)], cwd=exe.parent, env=env,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-        return {"ok": True, "msg": "Panel started. In Game Mode it may be hidden: use Desktop Mode."}
-
-    async def restore(self, appid: int):
-        """Undo the loader swap natively (no Wine). Same logic as UnhobbleX's Remove for the loader file."""
-        f = _find(appid)
-        if not f:
-            return {"ok": False, "msg": "Game not found"}
-        d = f[0]
-        loader, orig, added = d / "PhysXLoader.dll", d / ORIG, d / ADDED
-        if orig.exists():
-            shutil.copyfile(orig, loader)
-        elif added.exists():
-            loader.unlink(missing_ok=True)
-            added.unlink()
-        else:
-            return {"ok": False, "msg": "Nothing to restore"}
-        return {"ok": True, "msg": "Original loader restored. Use the panel's Remove to clean up the rest."}
+        return {"ok": True, "msg": "Panel started. Switch to Desktop Mode to see it."}

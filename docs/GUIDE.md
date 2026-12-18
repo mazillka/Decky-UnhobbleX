@@ -12,12 +12,14 @@ Install a supported game and **launch it once** with Proton so the Proton prefix
 
 ## 3. Use it
 1. Press `...` (Quick Access) and open **UnhobbleX**.
-2. Press **Download UnhobbleX**. The ZIP is checked against the author's published checksum.
-3. Press **open setup panel** under your game. Switch to **Desktop Mode** if the window is hidden in Game Mode.
-4. In the panel, pick the game, choose a mode and confirm. Then enable PhysX effects in the game.
+2. Under your game, flip the **UnhobbleX** toggle. The first time, it downloads the official release (checksum verified).
+3. Optional: set **Physics threads** (default 8 on the Deck).
+4. Start the game and enable PhysX effects in its video options. In game: F5/F6 switch modes, F8 shows the overlay.
+
+Borderlands 2, Metro: Last Light and Arkham City use the toggle. Metro 2033, Mafia II, Arkham Asylum and Mirror's Edge show **Open UnhobbleX panel** instead (Desktop Mode).
 
 ## 4. Undo
-Press **Restore original loader** under the game (works without Wine), or use *Remove UnhobbleX* in the panel for a full clean-up.
+Flip the toggle off: the original loader is restored and UnhobbleX's files are removed. (Panel games: use *Remove UnhobbleX* in the panel.)
 
 ## Troubleshooting
 | Problem | Fix |

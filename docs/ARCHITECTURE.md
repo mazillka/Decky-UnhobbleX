@@ -5,10 +5,10 @@ flowchart LR
     subgraph Deck["Steam Deck (SteamOS)"]
         UI["Decky UI<br/>src/index.tsx"] -- "callable()" --> BE["Plugin backend<br/>main.py"]
         BE -- "scan appmanifest_*.acf" --> Steam[("Steam libraries<br/>internal + SD card")]
-        BE -- "proton run UnhobbleX.exe" --> Proton["Proton prefix of the game"]
+        BE -- "other games: proton run UnhobbleX.exe" --> Proton["Proton prefix of the game"]
         Proton --> Panel["Official UnhobbleX panel"]
         Panel -- "swaps PhysXLoader.dll<br/>keeps PhysXLoader.dll.orig" --> Game["Game folder"]
-        BE -- "Restore: copy .orig back<br/>(no Wine)" --> Game
+        BE -- "Toggle (BL2, Metro LL, Arkham City):<br/>verify PhysXCore, backup .orig,<br/>write loader + physx_par.txt (no Wine)" --> Game
     end
     GH[("github.com/villevu/UnhobbleX<br/>release ZIP + SHA256SUMS.txt")] -- "download, verify hash" --> BE
 ```
