@@ -22,6 +22,9 @@ Run each game once with Proton, then open the plugin, press **Download UnhobbleX
 - Borderlands 2: toggle on swaps the loader and backs up the original; the loader attaches in game under Proton 11 (`par/bl2: hook installed in core 2.8.4.6 ... ENABLED, 8 threads total`, PhysX processor: CPU); toggle off restores the original byte for byte.
 - Not measured: performance numbers; a full play session. Panel-based games and Metro: Last Light / Arkham City were not run.
 
+## Benchmarks
+No FPS numbers yet: they need a repeatable in-game scene and a person at the controls. [docs/BENCHMARKS.md](docs/BENCHMARKS.md) has a 5-minute MangoHud method and `scripts/bench.py` (avg FPS, 1% / 0.1% lows, off vs on). Send results and they go in the table.
+
 ## Limits
 - Only Steam installs. The panel (other games) is a Windows window: use Desktop Mode.
 - Unrecognized PhysX builds are left untouched, same as UnhobbleX.
