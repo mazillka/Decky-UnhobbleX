@@ -1,0 +1,11 @@
+{
+  "name": "UnhobbleX",
+  "author": "mazillka",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["utility"],
+    "description": "Launch and manage UnhobbleX (multithreaded CPU PhysX) for classic PhysX games under Proton.",
+    "image": "https://raw.githubusercontent.com/villevu/UnhobbleX/main/assets/branding/unhobblex.png"
+  }
+}
