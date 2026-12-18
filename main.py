@@ -64,9 +64,20 @@ def _proton(appid):
             return p
     found = []
     for lib in _libraries():
-        found += sorted((lib / "steamapps/common").glob("Proton*/proton"))
-    # shortcut: ignores the user's Steam-bundled Proton mapping (e.g. "proton_9"); picks the last by name.
-    return found[-1] if found else None
+        found += [p for p in (lib / "steamapps/common").glob("Proton*/proton")]
+    # The prefix remembers the Proton that made it ("11.0-100"); an older Proton must not touch it.
+    f = _find(appid)
+    ver = f[1] / f"steamapps/compatdata/{appid}/version" if f else None
+    if ver and ver.exists():
+        want = ver.read_text().strip().split("-")[0]
+        for p in found:
+            if re.search(r"Proton (Hotfix|%s)\b" % re.escape(want), p.parent.name) and "Experimental" not in p.parent.name:
+                return p
+    # shortcut: no mapping and no prefix version: newest numbered Proton.
+    def key(p):
+        m = re.search(r"Proton (\d+)\.(\d+)", p.parent.name)
+        return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+    return max(found, key=key) if found else None
 
 
 def _tool_exe():
@@ -132,6 +143,7 @@ class Plugin:
         if not prefix.exists():
             return {"ok": False, "msg": "Run the game once with Proton first (no prefix yet)"}
         env = dict(os.environ,
+                   DISPLAY=os.environ.get("DISPLAY") or ":0",  # Decky's backend has none; :0 is Steam's / the desktop X
                    STEAM_COMPAT_DATA_PATH=str(prefix),
                    STEAM_COMPAT_CLIENT_INSTALL_PATH=str(STEAM),
                    STEAM_COMPAT_APP_ID=str(appid),
