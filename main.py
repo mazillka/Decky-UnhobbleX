@@ -97,33 +97,27 @@ class Plugin:
         try:
             with urllib.request.urlopen(RELEASES_API, timeout=30) as r:
                 rel = json.load(r)
-            asset = next(a for a in rel["assets"] if a["name"].lower().endswith(".zip"))
-            url = asset["browser_download_url"]
-            if not url.startswith("https://github.com/villevu/UnhobbleX/"):
-                return {"ok": False, "msg": "Unexpected download URL"}
+            assets = {a["name"]: a["browser_download_url"] for a in rel["assets"]}
+            win = next(n for n in assets if n.lower().endswith("-windows.zip"))
+            for n in (win, "SHA256SUMS.txt"):
+                if not assets[n].startswith("https://github.com/villevu/UnhobbleX/"):
+                    return {"ok": False, "msg": "Unexpected download URL"}
             shutil.rmtree(TOOL_DIR, ignore_errors=True)
             TOOL_DIR.mkdir(parents=True)
             zp = TOOL_DIR / "release.zip"
-            urllib.request.urlretrieve(url, zp)
+            urllib.request.urlretrieve(assets[win], zp)
+            with urllib.request.urlopen(assets["SHA256SUMS.txt"], timeout=30) as r:
+                sums = r.read().decode()
+            want = next((l.split()[0].lower() for l in sums.splitlines() if l.strip().endswith(win)), None)
+            if want != hashlib.sha256(zp.read_bytes()).hexdigest():
+                shutil.rmtree(TOOL_DIR, ignore_errors=True)
+                return {"ok": False, "msg": "Checksum mismatch, download discarded"}
             with zipfile.ZipFile(zp) as z:
                 z.extractall(TOOL_DIR)  # zipfile strips absolute/.. members
             zp.unlink()
-            exe = _tool_exe()
-            if not exe:
+            if not _tool_exe():
                 return {"ok": False, "msg": f"{EXE} not found in the release"}
-            sums = next(TOOL_DIR.rglob("SHA256SUMS.txt"), None)
-            checked = 0
-            if sums:
-                for line in sums.read_text().splitlines():
-                    parts = line.split(None, 1)
-                    if len(parts) == 2:
-                        f = sums.parent / parts[1].strip().lstrip("*")
-                        if f.is_file():
-                            if hashlib.sha256(f.read_bytes()).hexdigest() != parts[0].lower():
-                                shutil.rmtree(TOOL_DIR, ignore_errors=True)
-                                return {"ok": False, "msg": f"Checksum mismatch: {f.name}"}
-                            checked += 1
-            return {"ok": True, "msg": f"Installed {rel.get('tag_name', '')} ({checked} files verified)"}
+            return {"ok": True, "msg": f"Installed {rel.get('tag_name', '')} (checksum verified)"}
         except Exception as e:
             decky.logger.exception("install_tool")
             return {"ok": False, "msg": str(e)}
