@@ -25,5 +25,5 @@ v0.1.0, first release. Install: see the [guide](GUIDE.md). Early and tested only
 
 ## Honest notes (keep in any promo)
 - Unofficial; not affiliated with the UnhobbleX author. Credit them first.
-- No performance numbers have been measured on a Deck yet. Do not claim any.
+- The only measured numbers are Metro: Last Light's benchmark on one Deck: +16% average FPS and 2.1x the 1% low with Advanced PhysX on (19.0 to 22.0 and 3.2 to 6.7). Quote them with that context, see docs/BENCHMARKS.md, and do not generalise to other games.
 - The Deck's 4-core CPU may gain little compared with the 8+ core CPUs UnhobbleX targets.

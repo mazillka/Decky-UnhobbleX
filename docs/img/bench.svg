@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" font-family="system-ui,sans-serif" font-size="14"><rect width="720" height="300" rx="10" fill="#181d27"/>
+<text x="20" y="30" fill="#e6e9ef" font-size="16" font-weight="700">Metro: Last Light benchmark on Steam Deck (FPS, higher is better)</text>
+<text x="20" y="60" fill="#e6e9ef">Advanced PhysX off (reference)</text>
+<rect x="20" y="68" width="525" height="16" rx="3" fill="#6b7686"/><text x="553" y="81" fill="#e6e9ef">30.0 avg</text>
+<rect x="20" y="88" width="483" height="16" rx="3" fill="#6b7686" opacity=".55"/><text x="511" y="101" fill="#9aa3b2">27.6 1% low</text>
+<text x="20" y="136" fill="#e6e9ef">Advanced PhysX on, UnhobbleX off</text>
+<rect x="20" y="144" width="332" height="16" rx="3" fill="#e5484d"/><text x="360" y="157" fill="#e6e9ef">19.0 avg</text>
+<rect x="20" y="164" width="56" height="16" rx="3" fill="#e5484d" opacity=".55"/><text x="84" y="177" fill="#9aa3b2">3.2 1% low</text>
+<text x="20" y="212" fill="#e6e9ef">Advanced PhysX on, UnhobbleX on</text>
+<rect x="20" y="220" width="385" height="16" rx="3" fill="#4aa3ff"/><text x="413" y="233" fill="#e6e9ef">22.0 avg</text>
+<rect x="20" y="240" width="117" height="16" rx="3" fill="#4aa3ff" opacity=".55"/><text x="145" y="253" fill="#9aa3b2">6.7 1% low</text>
+</svg>

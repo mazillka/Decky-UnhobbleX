@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Summarise MangoHud CSV logs: avg FPS, 1% / 0.1% low. Usage: bench.py off.csv [on.csv]"""
+"""Summarise MangoHud or Metro LL benchmark CSVs: avg FPS, 1% / 0.1% low. Usage: bench.py off.csv [on.csv]"""
 import csv, sys
 
 
 def frametimes(path):
     lines = open(path, newline="").read().splitlines()
+    if lines[0].startswith("frame,"):  # Metro LL benchmark: frame, fps, time (seconds since start)
+        t = [float(l.split(",")[2]) for l in lines[1:] if l.strip()]
+        return [1000 * (b - a) for a, b in zip(t, t[1:])]
     i = next(n for n, l in enumerate(lines) if l.startswith("fps,"))  # skips MangoHud's system-info rows
     rows = csv.DictReader(lines[i:])
     return [float(r["frametime"]) for r in rows if r.get("frametime")]

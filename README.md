@@ -20,10 +20,19 @@ Run each game once with Proton, then open the plugin, press **Download UnhobbleX
 ## Tested on a real Steam Deck
 - Release download and checksum, game detection (SD card), Decky install, UI.
 - Borderlands 2: toggle on swaps the loader and backs up the original; the loader attaches in game under Proton 11 (`par/bl2: hook installed in core 2.8.4.6 ... ENABLED, 8 threads total`, PhysX processor: CPU); toggle off restores the original byte for byte.
-- Not measured: performance numbers; a full play session. Panel-based games and Metro: Last Light / Arkham City were not run.
+- Metro: Last Light: native toggle on and off, loader active in the game, benchmark numbers above. Toggle off restores the original loader.
+- Not measured: other games' performance; a full play session. Panel-based games and Arkham City were not run.
 
 ## Benchmarks
-No FPS numbers yet: they need a repeatable in-game scene and a person at the controls. [docs/BENCHMARKS.md](docs/BENCHMARKS.md) has a 5-minute MangoHud method and `scripts/bench.py` (avg FPS, 1% / 0.1% lows, off vs on). Send results and they go in the table.
+Real Steam Deck, Metro: Last Light's own benchmark (scene D6, 1280x800 Low, Advanced PhysX on, median of 3 runs):
+
+| | Avg FPS | 1% low |
+| --- | --- | --- |
+| UnhobbleX off | 19.0 | 3.2 |
+| UnhobbleX **on** (plugin default) | **22.0** (+16%) | **6.7** (2.1x) |
+| Advanced PhysX off (reference) | 30.0 (capped) | 27.6 |
+
+It helps in physics-heavy scenes, it does not make Advanced PhysX free on 4 cores. One game, one scene, one Deck. Full method, raw data and limits: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Limits
 - Only Steam installs. The panel (other games) is a Windows window: use Desktop Mode.

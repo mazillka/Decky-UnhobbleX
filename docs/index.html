@@ -29,8 +29,14 @@ td,th{display:block;border:0;padding:2px 0}tr{display:block;padding:10px 0;borde
 <tr><td>Borderlands 2, Metro: Last Light, Batman: Arkham City</td><td>One-tap toggle plus thread slider</td></tr>
 <tr><td>Metro 2033, Mafia II, Arkham Asylum, Mirror's Edge</td><td>Opens the official UnhobbleX panel</td></tr></table>
 <h2>Benchmarks</h2>
-<p>No FPS numbers yet. They need a repeatable in-game scene and someone at the controls, so none are claimed. Run the 5-minute <a href="https://github.com/mazillka/decky-UnhobbleX/blob/main/docs/BENCHMARKS.md">MangoHud method</a> on your Deck and send the result.</p>
-<p>Verified on a real Deck: the loader attaches in Borderlands 2 under Proton 11 with 8 PhysX threads, and turning it off restores the original file byte for byte.</p>
+<p>Real Steam Deck, Metro: Last Light's own benchmark, Advanced PhysX on, median of 3 runs.</p>
+<img src="img/bench.svg" alt="Bar chart: average FPS and 1% low for PhysX off, UnhobbleX off and UnhobbleX on">
+<table><tr><th>Config</th><th>Avg FPS</th><th>1% low</th></tr>
+<tr><td>UnhobbleX off</td><td>19.0</td><td>3.2</td></tr>
+<tr><td>UnhobbleX on</td><td><b>22.0</b> (+16%)</td><td><b>6.7</b> (2.1x)</td></tr>
+<tr><td>Advanced PhysX off (reference)</td><td>30.0 (capped)</td><td>27.6</td></tr></table>
+<p class="mut">It helps in physics-heavy scenes; it does not make Advanced PhysX free on 4 cores. One game, one scene, one Deck. <a href="https://github.com/mazillka/decky-UnhobbleX/blob/main/docs/BENCHMARKS.md">Method, raw data and limits</a>.</p>
+<p>Also verified on the Deck: the loader attaches in Borderlands 2 and Metro: Last Light, and turning it off restores the original file byte for byte.</p>
 <h2>Credits</h2>
 <p>All thanks to <a href="https://github.com/villevu">villevu</a>, author of <a href="https://github.com/villevu/UnhobbleX">UnhobbleX</a>, which does the actual work. This is an unofficial wrapper (MIT).</p>
 </main></body></html>
