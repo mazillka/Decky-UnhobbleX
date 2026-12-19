@@ -7,14 +7,16 @@ from bench import frametimes, stats
 
 B = Path(__file__).parent.parent / "docs" / "bench"
 OUT = Path(__file__).parent.parent / "docs"
-COLORS = ["#8b95a1", "#e5484d", "#30a46c", "#3e63dd", "#f5a524"]
+COLORS = ["#8b95a1", "#7aa7e0", "#4a8fe0", "#257de0", "#1a5bb0", "#30a46c"]
 # game -> (title, note, [(config label, [files])]); the first config is the baseline
 GAMES = {
-    "metro-ll": ("Metro: Last Light, benchmark scene", "Advanced PhysX on, game's own benchmark. The PhysX-off row is capped at 30 FPS (a frame limit was on), so it is shown for context only.", [
-        ("UnhobbleX off", sorted((B / "metro-ll/advphysx-unhobblex-off").glob("*.csv"))),
-        ("UnhobbleX on, 8 threads", sorted((B / "metro-ll/advphysx-unhobblex-on-8t").glob("*.csv"))),
-        ("UnhobbleX on, 12 threads", sorted((B / "metro-ll/advphysx-unhobblex-on-12t").glob("*.csv"))),
-        ("PhysX off (capped at 30)", sorted((B / "metro-ll/physx-off").glob("*.csv")))]),
+    "metro-ll": ("Metro: Last Light, benchmark scene D6", "Advanced PhysX on, DirectX 10, 1024x768, Quality Low, AF 4x, 3 runs per launch, frame limit off. The last row is the same scene with Advanced PhysX switched off in the game, for reference.", [
+        ("UnhobbleX off", sorted((B / "metro-ll-v2/off").glob("*.csv"))),
+        ("UnhobbleX on, 2 threads", sorted((B / "metro-ll-v2/on2").glob("*.csv"))),
+        ("UnhobbleX on, 4 threads", sorted((B / "metro-ll-v2/on4").glob("*.csv"))),
+        ("UnhobbleX on, 6 threads", sorted((B / "metro-ll-v2/on6").glob("*.csv"))),
+        ("UnhobbleX on, 8 threads", sorted((B / "metro-ll-v2/on8").glob("*.csv"))),
+        ("Advanced PhysX off (reference)", sorted((B / "metro-ll-v2/physxoff").glob("*.csv")))]),
     "metro-2033": ("Metro 2033, frontline benchmark", "Advanced PhysX on, 1024x768, Medium, MSAA 4x.", [
         ("UnhobbleX off", sorted((B / "metro-2033/unhobblex-off").glob("*.csv"))),
         ("UnhobbleX on, 8 threads", sorted((B / "metro-2033/unhobblex-on-8t").glob("*.csv")))]),
@@ -79,7 +81,7 @@ def main():
             m = lambda k: st.median(r[k] for r in rows)
             md.append(f"| {name} | {len(rows)} | {m('avg'):.1f} | {m('low1'):.1f} | {m('low01'):.1f} | {m('p50'):.1f} | {m('p95'):.1f} | {m('p99'):.1f} | {m('worst'):.0f} | {m('over33'):.1f}% | {m('over50'):.1f}% |")
             if base is None: base = (m('avg'), m('low1'))
-            elif "capped" not in name:
+            elif "reference" not in name:
                 changes.append(f"- **{name}** vs {configs[0][0]}: average FPS {100*(m('avg')/base[0]-1):+.0f}%, 1% low {100*(m('low1')/base[1]-1):+.0f}%")
         md += [""] + changes + ["", "Median of the runs of each config. Per run:", "", "| Run | Avg FPS | 1% low | 0.1% low | p99 ms | Frames |", "| --- | --- | --- | --- | --- | --- |"]
         for name, files in configs:

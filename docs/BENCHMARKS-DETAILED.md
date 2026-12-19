@@ -1,41 +1,61 @@
 # Detailed benchmarks
 
+![Metro: Last Light](img/promo-metro-ll.png)
+
+![Metro 2033](img/promo-metro-2033.png)
+
 Every number here is computed from the raw per-frame files in [docs/bench](bench) by `scripts/bench_report.py`. Steam Deck, frame limit off (see notes per game), game's own benchmark where it has one. Summary and conclusions are in [BENCHMARKS.md](BENCHMARKS.md).
 
 **How to read it.** *1% low* and *0.1% low* are the FPS of the slowest 1% and 0.1% of frames: they describe stutter, which is what Advanced PhysX scenes hurt most. *p95* and *p99* are frame times (ms) that 95% and 99% of frames beat. *>33 ms* and *>50 ms* are the share of frames slower than 30 and 20 FPS. The chart pools all runs of a config; a line that is lower on the right is smoother.
 
-## Metro: Last Light, benchmark scene
+## Metro: Last Light, benchmark scene D6
 
-Advanced PhysX on, game's own benchmark. The PhysX-off row is capped at 30 FPS (a frame limit was on), so it is shown for context only.
+Advanced PhysX on, DirectX 10, 1024x768, Quality Low, AF 4x, 3 runs per launch, frame limit off. The last row is the same scene with Advanced PhysX switched off in the game, for reference.
 
-![Metro: Last Light, benchmark scene](img/frametimes-metro-ll.svg)
+![Metro: Last Light, benchmark scene D6](img/frametimes-metro-ll.svg)
 
 | Config | Runs | Avg FPS | 1% low | 0.1% low | p50 ms | p95 ms | p99 ms | Worst ms | >33 ms | >50 ms |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| UnhobbleX off | 3 | 19.0 | 3.2 | 2.9 | 33.4 | 247.8 | 288.1 | 349 | 52.0% | 9.3% |
-| UnhobbleX on, 8 threads | 3 | 21.9 | 6.6 | 5.6 | 33.5 | 113.7 | 136.6 | 185 | 55.5% | 18.9% |
-| UnhobbleX on, 12 threads | 3 | 22.0 | 6.7 | 5.3 | 33.5 | 108.2 | 133.1 | 192 | 55.4% | 19.3% |
-| PhysX off (capped at 30) | 3 | 30.0 | 27.6 | 25.2 | 33.3 | 34.6 | 35.3 | 49 | 46.9% | 0.0% |
+| UnhobbleX off | 6 | 31.7 | 3.4 | 3.0 | 18.0 | 153.1 | 260.5 | 340 | 8.8% | 6.1% |
+| UnhobbleX on, 2 threads | 3 | 37.7 | 5.6 | 4.4 | 16.8 | 126.1 | 156.4 | 241 | 8.4% | 8.0% |
+| UnhobbleX on, 4 threads | 3 | 38.8 | 6.5 | 5.1 | 16.9 | 99.3 | 135.3 | 204 | 10.2% | 10.0% |
+| UnhobbleX on, 6 threads | 3 | 39.3 | 6.8 | 5.3 | 16.8 | 98.4 | 131.1 | 191 | 10.4% | 10.3% |
+| UnhobbleX on, 8 threads | 6 | 39.2 | 7.0 | 5.6 | 16.8 | 90.3 | 123.6 | 188 | 11.0% | 10.9% |
+| Advanced PhysX off (reference) | 3 | 77.8 | 47.7 | 37.7 | 12.4 | 17.1 | 19.2 | 31 | 0.0% | 0.0% |
 
-- **UnhobbleX on, 8 threads** vs UnhobbleX off: average FPS +15%, 1% low +109%
-- **UnhobbleX on, 12 threads** vs UnhobbleX off: average FPS +16%, 1% low +111%
+- **UnhobbleX on, 2 threads** vs UnhobbleX off: average FPS +19%, 1% low +65%
+- **UnhobbleX on, 4 threads** vs UnhobbleX off: average FPS +22%, 1% low +90%
+- **UnhobbleX on, 6 threads** vs UnhobbleX off: average FPS +24%, 1% low +100%
+- **UnhobbleX on, 8 threads** vs UnhobbleX off: average FPS +23%, 1% low +106%
 
 Median of the runs of each config. Per run:
 
 | Run | Avg FPS | 1% low | 0.1% low | p99 ms | Frames |
 | --- | --- | --- | --- | --- | --- |
-| UnhobbleX off, run1 | 19.0 | 3.1 | 2.9 | 286.6 | 3249 |
-| UnhobbleX off, run2 | 18.9 | 3.2 | 2.9 | 288.1 | 3232 |
-| UnhobbleX off, run3 | 19.0 | 3.3 | 3.1 | 288.3 | 3254 |
-| UnhobbleX on, 8 threads, run1 | 22.1 | 6.8 | 5.6 | 133.1 | 3786 |
-| UnhobbleX on, 8 threads, run2 | 21.9 | 6.5 | 5.4 | 136.6 | 3739 |
-| UnhobbleX on, 8 threads, run3 | 21.8 | 6.6 | 5.7 | 138.7 | 3735 |
-| UnhobbleX on, 12 threads, run1 | 21.9 | 6.7 | 5.6 | 137.4 | 3744 |
-| UnhobbleX on, 12 threads, run2 | 22.0 | 6.7 | 5.3 | 133.1 | 3772 |
-| UnhobbleX on, 12 threads, run3 | 22.0 | 6.4 | 5.2 | 132.9 | 3764 |
-| PhysX off (capped at 30), run1 | 30.0 | 27.8 | 25.3 | 35.1 | 5134 |
-| PhysX off (capped at 30), run2 | 30.0 | 27.6 | 25.2 | 35.4 | 5134 |
-| PhysX off (capped at 30), run3 | 30.0 | 27.5 | 23.7 | 35.3 | 5134 |
+| UnhobbleX off, run1 | 33.2 | 3.3 | 2.9 | 267.7 | 5666 |
+| UnhobbleX off, run2 | 30.6 | 3.5 | 3.2 | 256.8 | 5226 |
+| UnhobbleX off, run3 | 32.5 | 3.5 | 3.1 | 259.3 | 5555 |
+| UnhobbleX off, run4 | 31.0 | 3.3 | 2.8 | 267.0 | 5303 |
+| UnhobbleX off, run5 | 33.7 | 3.5 | 3.1 | 254.2 | 5773 |
+| UnhobbleX off, run6 | 30.9 | 3.3 | 2.9 | 261.6 | 5278 |
+| UnhobbleX on, 2 threads, run1 | 37.3 | 5.4 | 4.3 | 159.9 | 6385 |
+| UnhobbleX on, 2 threads, run2 | 37.7 | 5.6 | 4.5 | 156.4 | 6452 |
+| UnhobbleX on, 2 threads, run3 | 38.3 | 5.6 | 4.4 | 152.8 | 6563 |
+| UnhobbleX on, 4 threads, run1 | 40.1 | 6.4 | 5.1 | 139.9 | 6863 |
+| UnhobbleX on, 4 threads, run2 | 38.8 | 6.7 | 5.3 | 129.9 | 6640 |
+| UnhobbleX on, 4 threads, run3 | 38.6 | 6.5 | 5.1 | 135.3 | 6604 |
+| UnhobbleX on, 6 threads, run1 | 39.3 | 6.8 | 5.6 | 131.1 | 6729 |
+| UnhobbleX on, 6 threads, run2 | 37.8 | 6.7 | 5.3 | 132.6 | 6474 |
+| UnhobbleX on, 6 threads, run3 | 39.4 | 6.9 | 5.3 | 126.9 | 6742 |
+| UnhobbleX on, 8 threads, run1 | 39.2 | 6.8 | 5.8 | 133.6 | 6713 |
+| UnhobbleX on, 8 threads, run2 | 40.9 | 7.1 | 5.6 | 121.7 | 7008 |
+| UnhobbleX on, 8 threads, run3 | 38.5 | 6.7 | 5.6 | 135.4 | 6595 |
+| UnhobbleX on, 8 threads, run4 | 40.7 | 7.2 | 5.6 | 121.3 | 6971 |
+| UnhobbleX on, 8 threads, run5 | 38.8 | 7.1 | 5.5 | 122.5 | 6645 |
+| UnhobbleX on, 8 threads, run6 | 39.2 | 7.0 | 5.6 | 124.7 | 6705 |
+| Advanced PhysX off (reference), run1 | 78.9 | 48.5 | 41.8 | 19.1 | 13500 |
+| Advanced PhysX off (reference), run2 | 77.6 | 46.8 | 37.3 | 19.5 | 13285 |
+| Advanced PhysX off (reference), run3 | 77.8 | 47.7 | 37.7 | 19.2 | 13323 |
 
 ## Metro 2033, frontline benchmark
 

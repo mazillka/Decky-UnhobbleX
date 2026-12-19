@@ -25,5 +25,5 @@ v0.1.0, first release. Install: see the [guide](GUIDE.md). Early and tested only
 
 ## Honest notes (keep in any promo)
 - Unofficial; not affiliated with the UnhobbleX author. Credit them first.
-- Measured numbers exist for two Metro games only (Last Light: +16% avg, 2.1x 1% low; 2033: +23% avg, +75% 1% low, Advanced PhysX on, one Deck). Quote them with that context, see docs/BENCHMARKS.md, and do not generalise to other games (Borderlands 2 showed no difference in the scene I could script).
+- Measured numbers exist for two Metro games only (Last Light: +23% avg, 2.1x 1% low; 2033: +23% avg, +75% 1% low, Advanced PhysX on, one Deck). Quote them with that context, see docs/BENCHMARKS.md, and do not generalise to other games (Borderlands 2 showed no difference in the scene I could script).
 - The Deck's 4-core CPU may gain little compared with the 8+ core CPUs UnhobbleX targets.

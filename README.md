@@ -50,14 +50,14 @@ Not supported: games using newer PhysX (Redux editions, Metro Exodus, Borderland
 
 ## Does it help?
 
-Real Steam Deck, each game's own benchmark, Advanced PhysX on, median of 3 runs.
+Real Steam Deck, each game's own benchmark, Advanced PhysX on, frame limit off, median of 3-6 runs.
 
 | Game / scene | UnhobbleX off | UnhobbleX **on** |
 | --- | --- | --- |
-| Metro: Last Light | 19.0 avg / 3.2 1% low | **22.0** (+16%) / **6.7** (2.1x) |
-| Metro 2033 | 21.7 avg / 6.5 1% low | **26.7** (+23%) / **11.4** (+75%) |
+| Metro: Last Light | 31.7 avg / 3.4 1% low | **39.2** (+23%) / **7.0** (2.1x) |
+| Metro 2033 | 21.7 avg / 6.5 1% low | **26.6** (+23%) / **11.4** (1.8x) |
 
-<img src="docs/img/bench.svg" width="560" alt="Benchmark chart">
+<img src="docs/img/promo-metro-ll.png" width="720" alt="Metro: Last Light on Steam Deck: +23% average FPS, 2.1x the 1% low">
 
 It helps in physics-heavy scenes and does not make Advanced PhysX free on four cores. One scene per game, one Deck. Method and raw data: [docs/BENCHMARKS.md](docs/BENCHMARKS.md). Per-run tables, frame-time percentiles and charts: [docs/BENCHMARKS-DETAILED.md](docs/BENCHMARKS-DETAILED.md).
 
