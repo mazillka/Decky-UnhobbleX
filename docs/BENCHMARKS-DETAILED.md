@@ -1,9 +1,5 @@
 # Detailed benchmarks
 
-![Metro: Last Light](img/promo-metro-ll.png)
-
-![Metro 2033](img/promo-metro-2033.png)
-
 Every number here is computed from the raw per-frame files in [docs/bench](bench) by `scripts/bench_report.py`. Steam Deck, frame limit off (see notes per game), game's own benchmark where it has one. Summary and conclusions are in [BENCHMARKS.md](BENCHMARKS.md).
 
 **How to read it.** *1% low* and *0.1% low* are the FPS of the slowest 1% and 0.1% of frames: they describe stutter, which is what Advanced PhysX scenes hurt most. *p95* and *p99* are frame times (ms) that 95% and 99% of frames beat. *>33 ms* and *>50 ms* are the share of frames slower than 30 and 20 FPS. The chart pools all runs of a config; a line that is lower on the right is smoother.
@@ -57,11 +53,46 @@ Median of the runs of each config. Per run:
 | Advanced PhysX off (reference), run2 | 77.6 | 46.8 | 37.3 | 19.5 | 13285 |
 | Advanced PhysX off (reference), run3 | 77.8 | 47.7 | 37.7 | 19.2 | 13323 |
 
-## Metro 2033, frontline benchmark
+## Metro 2033, frontline benchmark, lighter graphics
 
-Advanced PhysX on, 1024x768, Medium, MSAA 4x.
+Advanced PhysX on, 1024x768, Quality Low, AAA, AF 4x, 3 runs per launch, frame limit off. With less GPU work the scene is CPU-bound, so the physics speed-up shows fully. The runs without UnhobbleX vary a lot (31 to 46 FPS), which is why they are listed one by one.
 
-![Metro 2033, frontline benchmark](img/frametimes-metro-2033.svg)
+![Metro 2033, frontline benchmark, lighter graphics](img/frametimes-metro-2033-light.svg)
+
+| Config | Runs | Avg FPS | 1% low | 0.1% low | p50 ms | p95 ms | p99 ms | Worst ms | >33 ms | >50 ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| UnhobbleX off | 6 | 36.7 | 6.9 | 4.1 | 18.9 | 92.6 | 128.0 | 250 | 25.5% | 12.4% |
+| UnhobbleX on, 4 threads | 3 | 71.6 | 13.2 | 7.7 | 9.6 | 39.0 | 64.7 | 175 | 6.8% | 3.2% |
+| UnhobbleX on, 8 threads | 6 | 72.0 | 14.8 | 9.1 | 10.3 | 37.0 | 58.6 | 158 | 6.4% | 2.4% |
+
+- **UnhobbleX on, 4 threads** vs UnhobbleX off: average FPS +95%, 1% low +91%
+- **UnhobbleX on, 8 threads** vs UnhobbleX off: average FPS +96%, 1% low +114%
+
+Median of the runs of each config. Per run:
+
+| Run | Avg FPS | 1% low | 0.1% low | p99 ms | Frames |
+| --- | --- | --- | --- | --- | --- |
+| UnhobbleX off, run1 | 45.6 | 7.0 | 4.1 | 127.8 | 2728 |
+| UnhobbleX off, run2 | 35.8 | 7.2 | 4.1 | 122.3 | 2141 |
+| UnhobbleX off, run3 | 42.5 | 7.1 | 4.1 | 123.8 | 2543 |
+| UnhobbleX off, run4 | 31.0 | 6.8 | 4.1 | 128.2 | 1855 |
+| UnhobbleX off, run5 | 35.1 | 6.7 | 4.1 | 130.7 | 2100 |
+| UnhobbleX off, run6 | 37.6 | 6.6 | 4.0 | 134.6 | 2254 |
+| UnhobbleX on, 4 threads, run1 | 74.6 | 13.5 | 7.8 | 64.4 | 4466 |
+| UnhobbleX on, 4 threads, run2 | 71.6 | 13.2 | 7.2 | 64.7 | 4291 |
+| UnhobbleX on, 4 threads, run3 | 71.1 | 12.9 | 7.7 | 68.5 | 4259 |
+| UnhobbleX on, 8 threads, run1 | 72.6 | 15.0 | 9.0 | 57.5 | 4343 |
+| UnhobbleX on, 8 threads, run2 | 73.3 | 15.0 | 8.8 | 58.2 | 4388 |
+| UnhobbleX on, 8 threads, run3 | 71.4 | 14.6 | 9.1 | 61.1 | 4274 |
+| UnhobbleX on, 8 threads, run4 | 74.0 | 15.0 | 9.4 | 57.1 | 4427 |
+| UnhobbleX on, 8 threads, run5 | 68.6 | 14.2 | 9.2 | 61.1 | 4108 |
+| UnhobbleX on, 8 threads, run6 | 70.7 | 14.6 | 8.6 | 59.0 | 4236 |
+
+## Metro 2033, frontline benchmark, Medium and MSAA 4x
+
+Advanced PhysX on, 1024x768, Medium, MSAA 4x. Partly GPU-bound, so the gain is smaller.
+
+![Metro 2033, frontline benchmark, Medium and MSAA 4x](img/frametimes-metro-2033.svg)
 
 | Config | Runs | Avg FPS | 1% low | 0.1% low | p50 ms | p95 ms | p99 ms | Worst ms | >33 ms | >50 ms |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

@@ -55,7 +55,8 @@ Real Steam Deck, each game's own benchmark, Advanced PhysX on, frame limit off, 
 | Game / scene | UnhobbleX off | UnhobbleX **on** |
 | --- | --- | --- |
 | Metro: Last Light | 31.7 avg / 3.4 1% low | **39.2** (+23%) / **7.0** (2.1x) |
-| Metro 2033 | 21.7 avg / 6.5 1% low | **26.6** (+23%) / **11.4** (1.8x) |
+| Metro 2033, Quality Low | 36.7 avg / 6.9 1% low | **72.0** (+96%) / **14.8** (2.1x) |
+| Metro 2033, Medium + MSAA 4x | 21.7 avg / 6.5 1% low | **26.6** (+23%) / **11.4** (1.8x) |
 
 <img src="docs/img/promo-metro-ll.png" width="720" alt="Metro: Last Light on Steam Deck: +23% average FPS, 2.1x the 1% low">
 

@@ -131,10 +131,14 @@ def main():
     if all(runs(LL / f"on{t}") for t in (2, 4, 6, 8)) and runs(LL / "off"):
         threads("promo-threads", "How many physics threads?", None, "Median of 3-6 runs per point. Frame limit off.")
         made.append("promo-threads")
+    m33l = B / "metro-2033-light"
+    if runs(m33l / "off") and runs(m33l / "on8"):
+        hero("m33l", "Metro 2033 runs about twice as fast", runs(m33l / "off"), runs(m33l / "on8"), "UnhobbleX on", f"{len(runs(m33l/'off'))} runs off, {len(runs(m33l/'on8'))} runs on, Quality Low, AAA, 1024x768, frame limit off. Median of runs.", "promo-metro-2033")
+        made.append("promo-metro-2033")
     m33 = B / "metro-2033"
     if runs(m33 / "unhobblex-off") and runs(m33 / "unhobblex-on-8t"):
-        hero("m33", "Metro 2033 gets +23% FPS", runs(m33 / "unhobblex-off"), runs(m33 / "unhobblex-on-8t"), "UnhobbleX on", "3 runs per config, 1024x768 Medium, MSAA 4x. Median of runs.", "promo-metro-2033")
-        made.append("promo-metro-2033")
+        hero("m33", "Metro 2033 at Medium, MSAA 4x: +23%", runs(m33 / "unhobblex-off"), runs(m33 / "unhobblex-on-8t"), "UnhobbleX on", "3 runs per config, 1024x768 Medium, MSAA 4x (partly GPU-bound). Median of runs.", "promo-metro-2033-medium")
+        made.append("promo-metro-2033-medium")
     for n in made: png(n)
     print("made", ", ".join(made))
 

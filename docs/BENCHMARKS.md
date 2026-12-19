@@ -43,6 +43,23 @@ This config is partly GPU-bound (MSAA 4x at Medium), so a lighter graphics prese
 
 **Setting up Metro 2033 on the Deck had a catch.** The official UnhobbleX panel (run in Proton) installed its loader but then stopped with "PhysX 2.8.3.31 ... could not be unpacked: Windows Installer ... error 1627", because `msiexec /a` does not work in this Wine setup. I did what the panel does by hand on the Deck: cut the MSI out of the game's `install/PhysX_10.02.22_9.10.0222_SystemSoftware.exe` (offset 6152915, length 27258376), unpacked it with `7z`, and copied `PhysXCore.dll` (3,650,912 bytes, crc `0x2a41ecce`, as UnhobbleX expects), the matching cooking library and `cudart32_30_9.dll` into `UnhobbleX_PhysX/v2.8.3/` in the game folder. The panel then showed the game as "Ready". Panel-based games (Metro 2033, Mafia II, Arkham Asylum, Mirror's Edge) will likely hit the same error; the plugin does not automate this workaround yet.
 
+## Metro 2033, lighter graphics (CPU-bound)
+
+The same frontline benchmark with Quality Low and AAA instead of Medium and MSAA 4x, everything else equal (DirectX 10, 1024x768, Advanced PhysX on, frame limit off). With less for the GPU to do, the physics are the bottleneck and the gain is much larger.
+
+| Config | Runs | Avg FPS | 1% low | 0.1% low |
+| --- | --- | --- | --- | --- |
+| UnhobbleX **off** | 6 | 36.7 | 6.9 | 4.1 |
+| UnhobbleX on, 4 threads | 3 | 71.6 | 13.2 | 7.7 |
+| UnhobbleX **on, 8 threads** | 6 | **72.0** | **14.8** | **9.1** |
+
+![Metro 2033, Quality Low](img/promo-metro-2033.png)
+
+- About **twice the average FPS** (+96%) and 2.1x the 1% low.
+- The runs **without** UnhobbleX vary a lot (31 to 46 FPS between runs); the runs with it are tight (69 to 75). Use the medians, and the per-run list in [BENCHMARKS-DETAILED.md](BENCHMARKS-DETAILED.md), not a single run.
+- 4 threads already give almost all of it.
+- I tried to log CPU load during the runs, but the logger stopped after a few seconds, so there are no CPU numbers.
+
 ## Mafia II: no gain in the scene I scripted
 
 Mafia II (Classic), APEX PhysX High, "Capture the Town Hall" checkpoint, aiming at the square and firing 5 cycles of 8 shots plus a reload (about 55 s), frame limit off, 2 runs per config. Raw data: `docs/bench/mafia-2/`.

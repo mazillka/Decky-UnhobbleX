@@ -17,7 +17,11 @@ GAMES = {
         ("UnhobbleX on, 6 threads", sorted((B / "metro-ll-v2/on6").glob("*.csv"))),
         ("UnhobbleX on, 8 threads", sorted((B / "metro-ll-v2/on8").glob("*.csv"))),
         ("Advanced PhysX off (reference)", sorted((B / "metro-ll-v2/physxoff").glob("*.csv")))]),
-    "metro-2033": ("Metro 2033, frontline benchmark", "Advanced PhysX on, 1024x768, Medium, MSAA 4x.", [
+    "metro-2033-light": ("Metro 2033, frontline benchmark, lighter graphics", "Advanced PhysX on, 1024x768, Quality Low, AAA, AF 4x, 3 runs per launch, frame limit off. With less GPU work the scene is CPU-bound, so the physics speed-up shows fully. The runs without UnhobbleX vary a lot (31 to 46 FPS), which is why they are listed one by one.", [
+        ("UnhobbleX off", sorted((B / "metro-2033-light/off").glob("*.csv"))),
+        ("UnhobbleX on, 4 threads", sorted((B / "metro-2033-light/on4").glob("*.csv"))),
+        ("UnhobbleX on, 8 threads", sorted((B / "metro-2033-light/on8").glob("*.csv")))]),
+    "metro-2033": ("Metro 2033, frontline benchmark, Medium and MSAA 4x", "Advanced PhysX on, 1024x768, Medium, MSAA 4x. Partly GPU-bound, so the gain is smaller.", [
         ("UnhobbleX off", sorted((B / "metro-2033/unhobblex-off").glob("*.csv"))),
         ("UnhobbleX on, 8 threads", sorted((B / "metro-2033/unhobblex-on-8t").glob("*.csv")))]),
     "borderlands2": ("Borderlands 2, scripted fight near Sanctuary", "PhysX High, frame limit off. Not CPU-bound: the CPU is mostly idle and FPS sits at the screen's 60.", [
