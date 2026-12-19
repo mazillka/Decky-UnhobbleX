@@ -32,7 +32,7 @@ Real Steam Deck, Metro: Last Light's own benchmark (scene D6, 1280x800 Low, Adva
 | UnhobbleX **on** (plugin default) | **22.0** (+16%) | **6.7** (2.1x) |
 | Advanced PhysX off (reference) | 30.0 (capped) | 27.6 |
 
-It helps in physics-heavy scenes, it does not make Advanced PhysX free on 4 cores. One game, one scene, one Deck. Full method, raw data and limits: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+Borderlands 2 was also tested, but the scene I could script is not CPU-bound (flat 30 FPS with and without UnhobbleX), so it shows no difference there. It helps in physics-heavy scenes, it does not make Advanced PhysX free on 4 cores. One game, one scene, one Deck. Full method, raw data and limits: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Limits
 - Only Steam installs. The panel (other games) is a Windows window: use Desktop Mode.

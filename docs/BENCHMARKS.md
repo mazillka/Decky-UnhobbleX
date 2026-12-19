@@ -21,6 +21,21 @@ Each row is the median of 3 consecutive runs of the benchmark; the runs of one c
 - 8 and 12 threads give the same result on the Deck's 4 cores / 8 threads.
 - UnhobbleX was confirmed active during the runs: the loader log (`physx_loader.log`) shows its parallel collision caches working and the game used about 3 cores.
 
+## Borderlands 2: no difference in the scene I could script
+
+Borderlands 2 has no built-in benchmark, so I scripted one: level 33 character, same spot in the open snow area near Sanctuary, PhysX set to High, 640x480, a fixed pattern of 5 cycles of "fire a Maliwan SMG for 5 s, reload" (about 42 s), frame times logged with MangoHud, 3 runs per config.
+
+| Config | Avg FPS | 1% low | CPU load |
+| --- | --- | --- | --- |
+| UnhobbleX off | 30.0 / 30.0 / 30.0 | 28.4 / 27.8 / 28.0 | 15% |
+| UnhobbleX on (8 threads) | 30.0 / 30.0 / 30.0 | 27.3 / 28.0 / 28.1 | 15% |
+
+Both configs sit at the 30 FPS cap the whole time and the CPU is nearly idle, so **this scene is not CPU-bound and shows no difference**. A rocket launcher volley gave the same flat 30 FPS. That is a statement about this scene, not a finding that UnhobbleX does nothing in Borderlands 2. The slowdowns people report need big fights with many enemies, which I could not reproduce repeatably.
+
+What this run did confirm: in a normal Steam-launched session the loader attached (`bl2/live: map SouthernShelf_P`, particle fluid created), the game did not crash or slow down, and turning it off restored the original loader.
+
+Raw data: [docs/bench/borderlands2](bench/borderlands2).
+
 ## How it was measured
 
 | | |
