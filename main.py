@@ -4,8 +4,10 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import tempfile
+import time
 import urllib.request
 import zipfile
 import zlib
@@ -144,6 +146,29 @@ def _is_ours(path):
         return False
 
 
+# Loader control block (UnhobbleX PR #3 loader only; older loaders never create it). Layout: loader/par_ctl.h v4.
+CTL_DIR, CTL_MAGIC, CTL_VERSION, CTL_HEARTBEAT, CTL_THREADS = Path("/dev/shm/UnhobbleX"), 0x43505850, 4, 0x14, 0x1C
+
+
+def _live_block():
+    """Path of a running game's control block (magic/version match, heartbeat moving), else None."""
+    def beat(p):
+        with open(p, "rb") as f:
+            return struct.unpack_from("<I", f.read(0x18), CTL_HEARTBEAT)[0]
+    for p in CTL_DIR.glob("PhysXParCtl_*"):
+        try:
+            with open(p, "rb") as f:
+                if struct.unpack("<II", f.read(8)) != (CTL_MAGIC, CTL_VERSION):
+                    continue
+            b = beat(p)
+            time.sleep(0.3)  # shortcut: a killed game leaves a stale file, so wait to see the heartbeat move; fine for one game at a time
+            if beat(p) != b:
+                return p
+        except (OSError, struct.error):
+            pass
+    return None
+
+
 def _running(exe):
     for p in Path("/proc").glob("[0-9]*/cmdline"):
         try:
@@ -271,12 +296,14 @@ class Plugin:
                 continue
             d = f[0]
             state, detail = _status(appid, d)
+            running = _running(g["exe"])
             games.append({
                 "appid": appid, "name": g["name"], "state": state, "detail": detail,
                 "native": _native(g), "hint": g.get("hint", ""),
                 "threads": _threads_of(d) or _default_threads(g), "level": _level(appid),
                 "prefix": _prefix(appid) is not None,
-                "running": _running(g["exe"]),
+                "running": running,
+                "live": bool(running and _live_block()),
             })
         exe = _tool_exe()
         ver = _tool_version() if exe else ""
@@ -441,6 +468,12 @@ class Plugin:
             return {"ok": False, "msg": "Enable UnhobbleX first"}
         n = max(1, min(32, int(threads)))
         (d / "physx_par.txt").write_text(str(n))
+        blk = _live_block() if _running(GAMES[appid]["exe"]) else None
+        if blk:
+            with open(blk, "r+b") as f:
+                f.seek(CTL_THREADS)
+                f.write(struct.pack("<I", n))
+            return {"ok": True, "msg": f"{n} physics threads (applied now)"}
         return {"ok": True, "msg": f"{n} physics threads (applies at next game start)"}
 
     async def set_level(self, appid: int, level: int):
