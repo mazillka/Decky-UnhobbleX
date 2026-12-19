@@ -1,0 +1,166 @@
+import React from "react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// Backend stand-in: each test sets api.fns[<python method name>].
+const api = vi.hoisted(() => ({ fns: {} as Record<string, any>, toast: vi.fn() }));
+
+vi.mock("@decky/api", () => ({
+  callable: (name: string) => (...a: any[]) => api.fns[name]?.(...a),
+  definePlugin: (f: any) => f,
+  toaster: { toast: api.toast },
+}));
+
+// Just enough of @decky/ui to click and read: real components need Steam's UI.
+vi.mock("@decky/ui", async () => {
+  const R = await import("react");
+  const h = R.createElement;
+  const desc = (d: any) => (d ? h("span", { "data-desc": true }, d) : null);
+  return {
+    staticClasses: { Title: "title" },
+    PanelSection: ({ title, children }: any) => h("section", null, title ? h("h2", null, title) : null, children),
+    PanelSectionRow: ({ children }: any) => h("div", null, children),
+    Field: ({ label, description }: any) => h("div", null, label, desc(description)),
+    ButtonItem: ({ children, description, disabled, onClick }: any) =>
+      h("div", null, h("button", { disabled, onClick }, children), desc(description)),
+    ToggleField: ({ label, description, checked, disabled, onChange }: any) =>
+      h("label", null, label, desc(description),
+        h("input", { type: "checkbox", role: "switch", "aria-label": label, checked, disabled, onChange: (e: any) => onChange(e.target.checked) })),
+    SliderField: ({ label, value, min, max, disabled, onChange }: any) =>
+      h("input", { type: "range", "aria-label": label, value, min, max, disabled, onChange: (e: any) => onChange(Number(e.target.value)) }),
+  };
+});
+
+import plugin from "../../src/index";
+
+const game = (o: any = {}) => ({ appid: 1, name: "Game A", state: "off", detail: "", native: true, hint: "", threads: 8, level: null, prefix: "/p", running: false, ...o });
+const scanOf = (games: any[], o: any = {}) => ({ games, cpus: 8, tool: true, update: false, latest: "v1", version: "v1", ...o });
+const ok = { ok: true, msg: "done" };
+
+function setup(scan: any, extra: Record<string, any> = {}) {
+  api.fns = {
+    scan: vi.fn().mockResolvedValue(scan),
+    check_update: vi.fn().mockResolvedValue(ok),
+    plugin_update: vi.fn().mockResolvedValue(null),
+    enable: vi.fn().mockResolvedValue(ok),
+    disable: vi.fn().mockResolvedValue(ok),
+    install_tool: vi.fn().mockResolvedValue(ok),
+    set_threads: vi.fn().mockResolvedValue(ok),
+    set_level: vi.fn().mockResolvedValue(ok),
+    ...extra,
+  };
+  const Content = (plugin as any)().content;
+  return render(Content);
+}
+
+beforeEach(() => { api.toast.mockClear(); delete (window as any).DeckyBackend; });
+
+describe("game list", () => {
+  it("shows a toggle per game with its state", async () => {
+    setup(scanOf([game({ appid: 1, name: "Game A" }), game({ appid: 2, name: "Game B", state: "enabled", hint: "In game: do X" })]));
+    expect(((await screen.findByRole("switch", { name: "Game A" })) as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByRole("switch", { name: "Game B" }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByText("In game: do X")).toBeTruthy();
+  });
+
+  it("says so when no supported game is installed", async () => {
+    setup(scanOf([]));
+    expect(await screen.findByText("No supported game installed")).toBeTruthy();
+  });
+
+  it("turning a toggle on or off calls enable / disable with the app id", async () => {
+    setup(scanOf([game({ appid: 7, name: "Off game" }), game({ appid: 9, name: "On game", state: "enabled" })]));
+    fireEvent.click(await screen.findByRole("switch", { name: "Off game" }));
+    await waitFor(() => expect(api.fns.enable).toHaveBeenCalledWith(7, 0));
+    fireEvent.click(screen.getByRole("switch", { name: "On game" }));
+    await waitFor(() => expect(api.fns.disable).toHaveBeenCalledWith(9));
+    expect(api.toast).toHaveBeenCalledWith({ title: "UnhobbleX", body: "done" });
+  });
+
+  it("locks a running game", async () => {
+    setup(scanOf([game({ running: true })]));
+    const sw = await screen.findByRole("switch", { name: "Game A" });
+    expect((sw as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByText("Close the game first")).toBeTruthy();
+  });
+
+  it("shows a backend failure as a toast, not a crash", async () => {
+    setup(scanOf([game()]), { enable: vi.fn().mockRejectedValue(new Error("boom")) });
+    fireEvent.click(await screen.findByRole("switch", { name: "Game A" }));
+    await waitFor(() => expect(api.toast).toHaveBeenCalledWith({ title: "UnhobbleX", body: expect.stringContaining("boom") }));
+  });
+});
+
+describe("UnhobbleX install and update", () => {
+  it("offers Install and keeps the toggles off until it is installed", async () => {
+    setup(scanOf([game()], { tool: false }));
+    expect(await screen.findByRole("button", { name: "Install UnhobbleX" })).toBeTruthy();
+    expect((screen.getByRole("switch", { name: "Game A" }) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByText("Install UnhobbleX first")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Install UnhobbleX" }));
+    await waitFor(() => expect(api.fns.install_tool).toHaveBeenCalled());
+  });
+
+  it("offers Update when a newer UnhobbleX exists", async () => {
+    setup(scanOf([game()], { update: true, version: "v1", latest: "v2" }));
+    expect(await screen.findByRole("button", { name: "Update UnhobbleX" })).toBeTruthy();
+    expect(screen.getByText("v1 -> v2")).toBeTruthy();
+  });
+
+  it("shows no install or update button when up to date", async () => {
+    setup(scanOf([game()]));
+    await screen.findByRole("switch", { name: "Game A" });
+    expect(screen.queryByRole("button", { name: /UnhobbleX/ })).toBeNull();
+  });
+});
+
+describe("plugin self-update", () => {
+  const pu = { version: "0.3.7", latest: "0.3.8", url: "file:///x.zip", hash: "abc" };
+
+  it("asks Decky to install the staged ZIP when a newer plugin exists", async () => {
+    const call = vi.fn();
+    (window as any).DeckyBackend = { call };
+    setup(scanOf([game()]), { plugin_update: vi.fn().mockResolvedValue(pu) });
+    fireEvent.click(await screen.findByRole("button", { name: "Update plugin" }));
+    expect(call).toHaveBeenCalledWith("utilities/install_plugin", "file:///x.zip", "UnhobbleX", "0.3.8", "abc", 2);
+  });
+
+  it("hides the button when already on the latest version", async () => {
+    setup(scanOf([game()]), { plugin_update: vi.fn().mockResolvedValue({ ...pu, latest: "0.3.7" }) });
+    await screen.findByRole("switch", { name: "Game A" });
+    expect(screen.queryByRole("button", { name: "Update plugin" })).toBeNull();
+  });
+});
+
+describe("Advanced", () => {
+  it("is only offered for games that are on", async () => {
+    setup(scanOf([game({ appid: 1, name: "Off game" }), game({ appid: 2, name: "On game", state: "enabled" })]));
+    await screen.findByRole("switch", { name: "Off game" });
+    expect(screen.getAllByRole("button", { name: "Advanced" })).toHaveLength(1);
+  });
+
+  it("sets the thread count after a short pause", async () => {
+    setup(scanOf([game({ appid: 5, state: "enabled", threads: 8 })]));
+    fireEvent.click(await screen.findByRole("button", { name: "Advanced" }));
+    vi.useFakeTimers();
+    try {
+      fireEvent.change(screen.getByRole("slider", { name: "Physics threads" }), { target: { value: "6" } });
+      expect(api.fns.set_threads).not.toHaveBeenCalled();
+      await act(async () => { vi.advanceTimersByTime(700); });
+      expect(api.fns.set_threads).toHaveBeenCalledWith(5, 6);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("shows the PhysX effects slider only when the game has one", async () => {
+    setup(scanOf([game({ appid: 5, name: "BL", state: "enabled", level: 2 }), game({ appid: 6, name: "Metro", state: "enabled", level: null })]));
+    const buttons = await screen.findAllByRole("button", { name: "Advanced" });
+    fireEvent.click(buttons[0]);
+    const slider = screen.getByRole("slider", { name: "PhysX effects" });
+    fireEvent.change(slider, { target: { value: "3" } });
+    await waitFor(() => expect(api.fns.set_level).toHaveBeenCalledWith(5, 3));
+    fireEvent.click(screen.getByRole("button", { name: "Hide advanced" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Advanced" })[1]);
+    expect(screen.queryByRole("slider", { name: "PhysX effects" })).toBeNull();
+    expect(screen.getByRole("slider", { name: "Physics threads" })).toBeTruthy();
+  });
+});
