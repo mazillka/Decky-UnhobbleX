@@ -1,25 +1,59 @@
 # Changelog
 
+## 0.3.6
+> The Update plugin button now has a real chance of working, and release pages read like this one.
+
+### 🛠 Fixed
+- **Update plugin button.** *Before:* it asked Decky to download from GitHub, which Decky was seen to hang on. *Now:* the plugin downloads the ZIP itself, checks its checksum and hands Decky a local file.
+### 🧑‍🔧 Try it on your device
+- Not tried on a Steam Deck yet: install 0.3.6 by hand, then check the button the next time a release appears.
+
 ## 0.3.5
-- Repository renamed to Decky-UnhobbleX; update links and the self-update URL check follow it. Plugin versions before 0.3.5 will not offer the Update plugin button any more (they reject the renamed download URL): install 0.3.5 once by hand.
+> The repository is now called Decky-UnhobbleX. Nothing changes in games or settings.
+
+### ✨ Changed
+- **New home:** https://github.com/mazillka/Decky-UnhobbleX. Old links redirect.
+- Versions before 0.3.5 can no longer offer **Update plugin** (they reject the renamed download address). Install 0.3.5 once by hand.
 
 ## 0.3.4
-- Borderlands 2: **PhysX effects** (Off/Low/Medium/High) under Advanced, the game's own video setting. Turning UnhobbleX on switches it from Off to Medium, like UnhobbleX itself does.
+> Borderlands 2 gets the game's own PhysX effects setting inside the plugin.
+
+### 🆕 New
+- **PhysX effects (Off, Low, Medium, High)** for Borderlands 2, under Advanced. Turning UnhobbleX on switches it from Off to Medium, as UnhobbleX itself does.
+### 🧑‍🔧 Try it on your device
+- Reading and writing the setting was checked on a Steam Deck. The slider itself was only built, not seen on the Deck.
 
 ## 0.3.3
-- **Advanced** section under each enabled game: physics threads slider (applies at the next game start). Hidden by default, so the main view stays one toggle per game.
+> A small Advanced section for people who want to tune things.
+
+### 🆕 New
+- **Physics threads** slider under Advanced, shown for games where UnhobbleX is on. It takes effect at the next game start. The main view stays one toggle per game.
 
 ## 0.3.2
-- **Update plugin** button when a newer release of this plugin exists. It opens Decky's own install prompt (one confirm). Decky offers no silent updates for plugins outside its store.
+> The plugin can tell you when a newer version of itself exists.
+
+### 🆕 New
+- **Update plugin** button when a newer release is out. Decky asks you to confirm once.
 
 ## 0.3.1
-- **Install UnhobbleX** button when the tool is missing, **Update UnhobbleX** button when GitHub has a newer release (checked when the plugin opens). Updating also refreshes the loader of games that already run UnhobbleX.
-- Game toggles stay disabled until UnhobbleX is installed.
+> You now see what to do on first open.
+
+### 🆕 New
+- **Install UnhobbleX** button when the tool is missing, **Update UnhobbleX** when GitHub has a newer release. Updating also refreshes games that already run UnhobbleX and keeps your thread count.
+### ✨ Changed
+- Game toggles stay off until UnhobbleX is installed.
 
 ## 0.3.0
-- One toggle per game, nothing else: the panel, the Download button and the thread slider are gone (threads are automatic). Mafia II and Arkham Asylum use the same toggle but are untested on a real Deck.
-- Metro 2033 is now a native one-tap toggle. The plugin unpacks the PhysX that came with the game (`7z`, because UnhobbleX's `msiexec` step fails under Proton) and installs the loader, no panel needed.
-- Verified on a real Deck: +23% average FPS and +75% 1% low in Metro 2033's Frontline benchmark (see docs/BENCHMARKS.md).
+> One toggle per game, and Metro 2033 works without the panel.
+
+### 🆕 New
+- **Metro 2033 is a normal toggle.** The plugin unpacks the PhysX that came with the game by itself (needs `7z`, which SteamOS has), because UnhobbleX's own step fails under Proton.
+- **Mafia II and Batman: Arkham Asylum** use the same toggle.
+### ✨ Changed
+- The panel, the Download button and the thread slider left the main view. It does not touch launch options, so it does not clash with other plugins such as frame generation.
+### 🧑‍🔧 Try it on your device
+- Checked on a Steam Deck: Metro 2033 on and off, game starts, loader active (+23% average FPS, +75% 1% low in its benchmark); Mafia II starts with the loader active, but its FPS gain was not measured.
+- Not tried on a Deck: Arkham Asylum (game not installed).
 
 ## 0.2.1
 - Fix: find the Proton prefix in any Steam library (Steam keeps it on the main drive for SD-card games).

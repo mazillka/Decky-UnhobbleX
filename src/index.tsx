@@ -96,8 +96,8 @@ function Content() {
             <ButtonItem
               layout="below"
               description={`${pu.version} -> ${pu.latest}`}
-              // Decky's own install prompt: one confirm, then it reloads the plugin
-              onClick={() => (window as any).DeckyPluginLoader?.addPluginInstallPrompt("UnhobbleX", pu.latest, pu.url, pu.hash, 2)}
+              // Decky's installer (same route DeckyHub uses): one confirm, then it reloads the plugin
+              onClick={() => ((window as any).DeckyBackend ?? (window as any).opener?.DeckyBackend)?.call("utilities/install_plugin", pu.url, "UnhobbleX", pu.latest, pu.hash, 2)}
             >
               Update plugin
             </ButtonItem>

@@ -308,7 +308,17 @@ class Plugin:
             with urllib.request.urlopen(assets["SHA256SUMS.txt"], timeout=15) as r:
                 sums = r.read().decode()
             h = next(l.split()[0] for l in sums.splitlines() if l.strip().endswith("decky-UnhobbleX.zip"))
-            return {"version": mine, "latest": rel["tag_name"].lstrip("v"), "url": url, "hash": h}
+            latest = rel["tag_name"].lstrip("v")
+            out = {"version": mine, "latest": latest, "url": url, "hash": h}
+            if latest != mine:
+                # Decky's own download of a GitHub URL was seen to hang; it reads a local file:// ZIP fine and still checks the hash.
+                zp = HOME / ".local/share/decky-unhobblex-plugin-update.zip"
+                urllib.request.urlretrieve(url, zp)
+                if hashlib.sha256(zp.read_bytes()).hexdigest() != h:
+                    zp.unlink()
+                    raise ValueError("checksum mismatch")
+                out["url"] = zp.as_uri()
+            return out
         try:
             return await asyncio.to_thread(get)
         except Exception:

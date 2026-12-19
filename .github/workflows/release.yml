@@ -17,9 +17,15 @@ jobs:
       - run: pip install pytest && python -m pytest -q tests
       - run: python3 scripts/package.py
       - run: cd out && sha256sum decky-UnhobbleX.zip > SHA256SUMS.txt
+      - name: Release notes from CHANGELOG.md
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v h="## $v" '$0==h{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          test -s notes.md || echo "See CHANGELOG.md." > notes.md
+          printf '\n---\nInstall: Decky, Developer, Install plugin from URL, then the zip link below. Checksums are in SHA256SUMS.txt.\n' >> notes.md
       - uses: softprops/action-gh-release@v2
         with:
+          body_path: notes.md
           files: |
             out/decky-UnhobbleX.zip
             out/SHA256SUMS.txt
-          generate_release_notes: true
