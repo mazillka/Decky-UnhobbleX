@@ -6,7 +6,7 @@
 ### 🛠 Fixed
 - **Metro: Last Light thread count.** *Before:* the plugin started it with 12 physics threads, even on a Steam Deck with 8. *Now:* it uses 12 or the number of CPU threads, whichever is lower, like UnhobbleX itself. Games you already enabled keep their saved value; turn the game off and on to pick up the new one.
 ### 🧑‍🔧 Try it on your device
-- Found and checked on a Steam Deck: enabling and disabling Metro: Last Light puts back the original files exactly. The new thread default was covered by an automated test, not re-run in the game, and the old Last Light benchmark's thread count has not been re-checked.
+- Found and checked on a Steam Deck: enabling and disabling Metro: Last Light puts back the original files exactly. The new thread default was covered by an automated test, not re-run in the game. The Last Light benchmark was measured with both 12 and 8 threads and gave the same result, so the numbers did not change.
 
 ## 0.3.7
 > Housekeeping so DeckyHub and Decky can recognise the plugin properly.
