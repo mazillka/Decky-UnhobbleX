@@ -215,3 +215,12 @@ def test_physx_level_read_write_and_auto_medium(env):
 def test_physx_level_without_prefix(env):
     assert game(env, 49520)["level"] is None
     assert run(env.p.set_level(49520, 2))["ok"] is False
+
+
+def test_default_threads_never_exceed_cpu_count(env, monkeypatch):
+    # Last Light's table value is 12, but UnhobbleX uses min(12, cores): 8 on a Steam Deck
+    monkeypatch.setattr(env.main.os, "cpu_count", lambda: 8)
+    assert env.main._default_threads(env.main.GAMES[43160]) == 8
+    monkeypatch.setattr(env.main.os, "cpu_count", lambda: 16)
+    assert env.main._default_threads(env.main.GAMES[43160]) == 12
+

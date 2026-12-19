@@ -156,7 +156,7 @@ def _running(exe):
 
 def _default_threads(g):
     if g.get("threads"):
-        return g["threads"]
+        return max(2, min(g["threads"], os.cpu_count() or g["threads"]))  # UnhobbleX: min(12, cores)
     return 12 if (os.cpu_count() or 0) >= 16 else 8
 
 
