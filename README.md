@@ -59,7 +59,7 @@ Real Steam Deck, each game's own benchmark, Advanced PhysX on, median of 3 runs.
 
 <img src="docs/img/bench.svg" width="560" alt="Benchmark chart">
 
-It helps in physics-heavy scenes and does not make Advanced PhysX free on four cores. One scene per game, one Deck. Method and raw data: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+It helps in physics-heavy scenes and does not make Advanced PhysX free on four cores. One scene per game, one Deck. Method and raw data: [docs/BENCHMARKS.md](docs/BENCHMARKS.md). Per-run tables, frame-time percentiles and charts: [docs/BENCHMARKS-DETAILED.md](docs/BENCHMARKS-DETAILED.md).
 
 ## Good to know
 
