@@ -98,6 +98,10 @@ if "--net" in sys.argv:
     r = run(p.install_tool()); print(r); assert r["ok"], r
     assert main._our_loader() and main._is_ours(main._our_loader())
     assert run(p.scan())["tool"] is True
+    assert (main.TOOL_DIR / "version.txt").exists()
+    sc = run(p.scan()); assert sc["version"] and sc["update"] is False, sc
+    (main.TOOL_DIR / "version.txt").write_text("0.0.0")
+    run(p.check_update()); sc = run(p.scan()); assert sc["update"] is True, sc
 
 shutil.rmtree(home, ignore_errors=True)
 print("ok")

@@ -116,6 +116,16 @@ def _tool_exe():
     return hits[0] if hits else None
 
 
+_LATEST = {}  # newest UnhobbleX tag seen on GitHub, filled by check_update
+
+
+def _tool_version():
+    try:
+        return (TOOL_DIR / "version.txt").read_text().strip()
+    except OSError:
+        return _tool_exe().parent.name.replace("UnhobbleX-", "")
+
+
 def _our_loader():
     hits = list(TOOL_DIR.rglob("loader/PhysXLoader.dll"))
     return hits[0] if hits else None
@@ -249,8 +259,21 @@ class Plugin:
                 "running": _running(g["exe"]),
             })
         exe = _tool_exe()
-        ver = exe.parent.name.replace("UnhobbleX-", "") if exe else ""
-        return {"games": games, "tool": exe is not None, "version": ver, "cpus": os.cpu_count() or 8}
+        ver = _tool_version() if exe else ""
+        update = bool(exe and _LATEST.get("tag") and _LATEST["tag"] != ver)
+        return {"games": games, "tool": exe is not None, "version": ver, "update": update,
+                "latest": _LATEST.get("tag", ""), "cpus": os.cpu_count() or 8}
+
+    async def check_update(self):
+        """Ask GitHub for the newest UnhobbleX release (the UI calls this once when it opens)."""
+        try:
+            def get():
+                with urllib.request.urlopen(RELEASES_API, timeout=15) as r:
+                    return json.load(r)["tag_name"].lstrip("v")
+            _LATEST["tag"] = await asyncio.to_thread(get)
+        except Exception:
+            decky.logger.exception("check_update")
+        return {"ok": True}
 
     # ---- download -------------------------------------------------------------------------
     async def install_tool(self):
@@ -280,7 +303,15 @@ class Plugin:
             zp.unlink()
             if not _tool_exe() or not _our_loader():
                 return {"ok": False, "msg": "Unexpected release layout"}
-            return {"ok": True, "msg": f"Downloaded UnhobbleX {rel.get('tag_name', '')} (checksum verified)"}
+            tag = rel.get("tag_name", "").lstrip("v")
+            (TOOL_DIR / "version.txt").write_text(tag)
+            _LATEST["tag"] = tag
+            # games that already run UnhobbleX get the new loader too (threads stay as set)
+            for appid in GAMES:
+                f = _find(appid)
+                if f and (f[0] / "PhysXLoader.dll").exists() and _is_ours(f[0] / "PhysXLoader.dll") and not _running(GAMES[appid]["exe"]):
+                    shutil.copyfile(_our_loader(), f[0] / "PhysXLoader.dll")
+            return {"ok": True, "msg": f"UnhobbleX {tag} installed (checksum verified)"}
         except Exception as e:
             decky.logger.exception("install_tool")
             return {"ok": False, "msg": str(e)}

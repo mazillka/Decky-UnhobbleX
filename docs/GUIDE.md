@@ -12,8 +12,9 @@ Install a supported game and **launch it once** with Proton so the Proton prefix
 
 ## 3. Use it
 1. Press `...` (Quick Access) and open **UnhobbleX**.
-2. Flip the toggle next to your game. The first time, it downloads the official release (checksum verified); some games first unpack the PhysX that came with them (a second).
-3. Start the game from Steam as usual and enable PhysX effects in its video options.
+2. Press **Install UnhobbleX** (official release, checksum verified). Later, if a newer release exists, the button turns into **Update UnhobbleX**.
+3. Flip the toggle next to your game; some games first unpack the PhysX that came with them (a second).
+4. Start the game from Steam as usual and enable PhysX effects in its video options.
 
 The toggle only changes files in the game's folder: no launch options, no wrapper, so it does not interfere with other plugins (frame generation, FPS caps, and so on). Thread count is automatic (8 on the Deck).
 Mafia II and Arkham Asylum use the same toggle but are not tested on a real Deck yet. Mirror's Edge (experimental) is not supported by the plugin.

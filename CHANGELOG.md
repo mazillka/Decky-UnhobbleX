@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+- **Install UnhobbleX** button when the tool is missing, **Update UnhobbleX** button when GitHub has a newer release (checked when the plugin opens). Updating also refreshes the loader of games that already run UnhobbleX.
+- Game toggles stay disabled until UnhobbleX is installed.
+
 ## 0.3.0
 - One toggle per game, nothing else: the panel, the Download button and the thread slider are gone (threads are automatic). Mafia II and Arkham Asylum use the same toggle but are untested on a real Deck.
 - Metro 2033 is now a native one-tap toggle. The plugin unpacks the PhysX that came with the game (`7z`, because UnhobbleX's `msiexec` step fails under Proton) and installs the loader, no panel needed.
