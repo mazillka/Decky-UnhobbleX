@@ -6,7 +6,7 @@ import { FaCube } from "react-icons/fa";
 type Res = { ok: boolean; msg: string };
 type Game = {
   appid: number; name: string; state: "enabled" | "off" | "unsupported" | "broken" | "panel";
-  detail: string; native: boolean; hint: string; running: boolean; threads: number; level: number | null;
+  detail: string; native: boolean; hint: string; running: boolean; live?: boolean; threads: number; level: number | null;
 };
 
 const scan = callable<[], { games: Game[]; cpus: number; tool: boolean; update: boolean; latest: string; version: string }>("scan");
@@ -44,8 +44,8 @@ function Advanced({ g, cpus, locked }: { g: Game; cpus: number; locked: boolean 
       {open && (
         <SliderField
           label="Physics threads"
-          description="Applies at the next game start"
-          value={n} min={1} max={Math.max(8, Math.min(32, cpus))} step={1} showValue disabled={locked}
+          description={g.live ? "Applies right away" : "Applies at the next game start"}
+          value={n} min={1} max={Math.max(8, Math.min(32, cpus))} step={1} showValue disabled={locked && !g.live}
           onChange={(v) => {
             setN(v);
             window.clearTimeout(timer.current);

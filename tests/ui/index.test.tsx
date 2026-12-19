@@ -132,6 +132,18 @@ describe("plugin self-update", () => {
   });
 });
 
+describe("live threads", () => {
+  it("lets the threads slider move while the game runs only if the loader has a live link", async () => {
+    setup(scanOf([game({ appid: 1, name: "Live", state: "enabled", running: true, live: true }), game({ appid: 2, name: "Plain", state: "enabled", running: true })]));
+    const buttons = await screen.findAllByRole("button", { name: "Advanced" });
+    fireEvent.click(buttons[0]);
+    expect((screen.getByRole("slider", { name: "Physics threads" }) as HTMLInputElement).disabled).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Hide advanced" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Advanced" })[1]);
+    expect((screen.getByRole("slider", { name: "Physics threads" }) as HTMLInputElement).disabled).toBe(true);
+  });
+});
+
 describe("Advanced", () => {
   it("is only offered for games that are on", async () => {
     setup(scanOf([game({ appid: 1, name: "Off game" }), game({ appid: 2, name: "On game", state: "enabled" })]));
