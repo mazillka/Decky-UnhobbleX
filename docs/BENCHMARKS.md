@@ -21,6 +21,21 @@ Each row is the median of 3 consecutive runs of the benchmark; the runs of one c
 - 8 and 12 threads give the same result on the Deck's 4 cores / 8 threads.
 - UnhobbleX was confirmed active during the runs: the loader log (`physx_loader.log`) shows its parallel collision caches working and the game used about 3 cores.
 
+## Result: Metro 2033, Frontline scene
+
+Metro 2033's own benchmark (`metro2033benchmark.exe`), the shipped "frontline" preset: DirectX 10, 1024x768, Medium, MSAA 4x, AF 4x, **Advanced PhysX on**, 60 s scene, 3 runs per config, same Deck and software as above.
+
+| Config | Avg FPS | 1% low | 0.1% low |
+| --- | --- | --- | --- |
+| UnhobbleX **off** | 21.7 | 6.5 | 4.0 |
+| UnhobbleX **on** (8 threads, panel default) | **26.7** (+23%) | **11.4** (+75%) | 6.4 |
+
+Runs of one config differ by under 1 FPS. The loader log confirmed the hook (`ENABLED, 8 threads total`, PhysX processor: CPU). Raw data: [docs/bench/metro-2033](bench/metro-2033).
+
+This config is partly GPU-bound (MSAA 4x at Medium), so a lighter graphics preset would likely show a larger gain. I did not run one.
+
+**Setting up Metro 2033 on the Deck had a catch.** The official UnhobbleX panel (run in Proton) installed its loader but then stopped with "PhysX 2.8.3.31 ... could not be unpacked: Windows Installer ... error 1627", because `msiexec /a` does not work in this Wine setup. I did what the panel does by hand on the Deck: cut the MSI out of the game's `install/PhysX_10.02.22_9.10.0222_SystemSoftware.exe` (offset 6152915, length 27258376), unpacked it with `7z`, and copied `PhysXCore.dll` (3,650,912 bytes, crc `0x2a41ecce`, as UnhobbleX expects), the matching cooking library and `cudart32_30_9.dll` into `UnhobbleX_PhysX/v2.8.3/` in the game folder. The panel then showed the game as "Ready". Panel-based games (Metro 2033, Mafia II, Arkham Asylum, Mirror's Edge) will likely hit the same error; the plugin does not automate this workaround yet.
+
 ## Borderlands 2: no difference in the scene I could script
 
 Borderlands 2 has no built-in benchmark, so I scripted one: level 33 character, same spot in the open snow area near Sanctuary, PhysX set to High, 640x480, a fixed pattern of 5 cycles of "fire a Maliwan SMG for 5 s, reload" (about 42 s), frame times logged with MangoHud, 3 runs per config.
@@ -49,7 +64,7 @@ Raw data: [docs/bench/borderlands2](bench/borderlands2).
 
 Limits of this result, plainly:
 
-- **One game, one scene, one device.** Metro: Last Light is the only game benchmarked. Borderlands 2, Metro 2033, Mafia II and Batman: Arkham were not measured.
+- **Few games, one scene each, one device.** Metro: Last Light and Metro 2033 show a gain, Borderlands 2 shows none in the scene I could script. Mafia II, Mirror's Edge and Batman: Arkham were not measured.
 - **The scene is capped at 30 FPS** in its light parts (the reference run sits at exactly 30.0), so the average gain is smaller than it would be uncapped. The 1% low is not affected by that cap.
 - The scene is a scripted fight with lots of debris, so it is a best case for PhysX. A quiet level will not show this gain.
 - Single session, no thermal or battery sweep.

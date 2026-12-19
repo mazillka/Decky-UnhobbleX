@@ -24,18 +24,19 @@ Run each game once with Proton, then open the plugin, press **Download UnhobbleX
 - Not measured: other games' performance; a full play session. Panel-based games and Arkham City were not run.
 
 ## Benchmarks
-Real Steam Deck, Metro: Last Light's own benchmark (scene D6, 1280x800 Low, Advanced PhysX on, median of 3 runs):
+Real Steam Deck, each game's own benchmark, Advanced PhysX on, median of 3 runs:
 
-| | Avg FPS | 1% low |
+| Game / scene | UnhobbleX off | UnhobbleX **on** |
 | --- | --- | --- |
-| UnhobbleX off | 19.0 | 3.2 |
-| UnhobbleX **on** (plugin default) | **22.0** (+16%) | **6.7** (2.1x) |
-| Advanced PhysX off (reference) | 30.0 (capped) | 27.6 |
+| Metro: Last Light, D6 (1280x800 Low) | 19.0 avg / 3.2 1% low | **22.0** (+16%) / **6.7** (2.1x) |
+| Metro 2033, Frontline (1024x768 Medium) | 21.7 avg / 6.5 1% low | **26.7** (+23%) / **11.4** (+75%) |
+| Metro: Last Light with Advanced PhysX off (reference) | 30.0 (capped) / 27.6 | |
 
 Borderlands 2 was also tested, but the scene I could script is not CPU-bound (flat 30 FPS with and without UnhobbleX), so it shows no difference there. It helps in physics-heavy scenes, it does not make Advanced PhysX free on 4 cores. One game, one scene, one Deck. Full method, raw data and limits: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Limits
 - Only Steam installs. The panel (other games) is a Windows window: use Desktop Mode.
+- Panel games: under Proton the panel can stop with a PhysX unpack error (Windows Installer 1627). It was fixed by hand on Metro 2033, see [docs/BENCHMARKS.md](docs/BENCHMARKS.md); the plugin does not automate that yet.
 - Unrecognized PhysX builds are left untouched, same as UnhobbleX.
 
 ## Build
