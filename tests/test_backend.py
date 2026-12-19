@@ -126,6 +126,25 @@ def test_no_block_when_game_not_running(env, monkeypatch):
     assert "next game start" in run(env.p.set_threads(49520, 5))["msg"]
 
 
+def test_plus_mode_file_follows_the_toggle(env, monkeypatch):
+    monkeypatch.setitem(env.main.GAMES[49520], "plus", True)
+    assert run(env.p.set_plus(49520, True))["ok"] is False          # needs UnhobbleX enabled first
+    run(env.p.enable(49520, 0))
+    assert run(env.p.set_plus(49520, True))["ok"]
+    assert (env.bl2 / "par_enhanced.txt").exists()
+    g = [g for g in run(env.p.scan())["games"] if g["appid"] == 49520][0]
+    assert g["plus"] and g["plus_on"]
+    assert run(env.p.set_plus(49520, False))["ok"] and not (env.bl2 / "par_enhanced.txt").exists()
+    run(env.p.set_plus(49520, True))
+    run(env.p.disable(49520))
+    assert not (env.bl2 / "par_enhanced.txt").exists()               # disabling cleans it up
+
+
+def test_plus_refused_for_games_without_it(env):
+    run(env.p.enable(49520, 0))
+    assert run(env.p.set_plus(49520, True))["ok"] is False
+
+
 def test_running_game_is_not_touched(env, monkeypatch):
     monkeypatch.setattr(env.main, "_running", lambda exe: True)
     assert run(env.p.enable(49520, 0))["msg"] == "Close the game first"

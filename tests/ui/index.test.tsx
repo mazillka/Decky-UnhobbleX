@@ -47,6 +47,7 @@ function setup(scan: any, extra: Record<string, any> = {}) {
     install_tool: vi.fn().mockResolvedValue(ok),
     set_threads: vi.fn().mockResolvedValue(ok),
     set_level: vi.fn().mockResolvedValue(ok),
+    set_plus: vi.fn().mockResolvedValue(ok),
     ...extra,
   };
   const Content = (plugin as any)().content;
@@ -141,6 +142,19 @@ describe("live threads", () => {
     fireEvent.click(screen.getByRole("button", { name: "Hide advanced" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Advanced" })[1]);
     expect((screen.getByRole("slider", { name: "Physics threads" }) as HTMLInputElement).disabled).toBe(true);
+  });
+});
+
+describe("UnhobbleX+", () => {
+  it("shows the toggle only for games that offer it and sends the choice", async () => {
+    setup(scanOf([game({ appid: 3, name: "Plus game", state: "enabled", plus: true, plus_on: false }), game({ appid: 4, name: "Plain", state: "enabled" })]));
+    const buttons = await screen.findAllByRole("button", { name: "Advanced" });
+    fireEvent.click(buttons[1]);
+    expect(screen.queryByRole("switch", { name: "UnhobbleX+" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Hide advanced" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Advanced" })[0]);
+    fireEvent.click(screen.getByRole("switch", { name: "UnhobbleX+" }));
+    await waitFor(() => expect(api.fns.set_plus).toHaveBeenCalledWith(3, true));
   });
 });
 

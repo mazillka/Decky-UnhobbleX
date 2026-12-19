@@ -25,7 +25,7 @@ EXE = "UnhobbleX.exe"
 ORIG = "PhysXLoader.dll.orig"
 ADDED = "PhysXLoader.dll.fixphysx-added"  # UnhobbleX marker: the game had no local loader
 MARKER = b"physx_loader attach"  # text every build of UnhobbleX's loader contains
-EXTRA_FILES = ["physx_par.txt", "physx_processor.txt", "physx_loader.log", "unhobblex_working.txt"]
+EXTRA_FILES = ["physx_par.txt", "par_enhanced.txt", "physx_processor.txt", "physx_loader.log", "unhobblex_working.txt"]
 
 # Mirrors UnhobbleX tools/UnhobbleX/Games.cs. `sub`: folder holding PhysXLoader.dll.
 # `core`: (size, crc32) of the game's own PhysXCore.dll that UnhobbleX verifies. `bundled`: the game has no core of its
@@ -37,7 +37,7 @@ GAMES = {
                 ini="Documents/My Games/Borderlands 2/WillowGame/Config/WillowEngine.ini",  # PhysXLevel 0 off .. 3 high
                 hint="In game: Video > PhysX Effects: Medium or High"),
     43160: dict(name="Metro: Last Light", sub="", exe="MetroLL.exe", core=(3421504, 0x31808860), threads=12,
-                needs=["cudart32_41_22.dll"], hint="Original game only (not Redux)"),
+                needs=["cudart32_41_22.dll"], hint="Original game only (not Redux)", plus=True),
     200260: dict(name="Batman: Arkham City GOTY", sub="Binaries/Win32", exe="BatmanAC.exe", core=(3569000, 0x0048B81F),
                  hint="In game: PhysX set to Normal or High"),
     43110: dict(name="Metro 2033", sub="", exe="metro2033.exe", hint="In game: Options > Advanced PhysX: on",
@@ -304,6 +304,7 @@ class Plugin:
                 "prefix": _prefix(appid) is not None,
                 "running": running,
                 "live": bool(running and _live_block()),
+                "plus": bool(g.get("plus")), "plus_on": (d / "par_enhanced.txt").exists(),
             })
         exe = _tool_exe()
         ver = _tool_version() if exe else ""
@@ -475,6 +476,20 @@ class Plugin:
                 f.write(struct.pack("<I", n))
             return {"ok": True, "msg": f"{n} physics threads (applied now)"}
         return {"ok": True, "msg": f"{n} physics threads (applies at next game start)"}
+
+    async def set_plus(self, appid: int, on: bool):
+        """UnhobbleX+ (extra savings, e.g. settled-particle sleep in Last Light): the loader starts in it when par_enhanced.txt exists."""
+        f = _find(appid)
+        if not f or not GAMES[appid].get("plus"):
+            return {"ok": False, "msg": "Not available for this game"}
+        d = f[0]
+        if not _is_ours(d / "PhysXLoader.dll"):
+            return {"ok": False, "msg": "Enable UnhobbleX first"}
+        if on:
+            (d / "par_enhanced.txt").write_text("")
+        else:
+            (d / "par_enhanced.txt").unlink(missing_ok=True)
+        return {"ok": True, "msg": "UnhobbleX+ " + ("on" if on else "off") + " (applies at next game start)"}
 
     async def set_level(self, appid: int, level: int):
         g, ini = GAMES.get(appid), _ini(appid) if appid in GAMES else None

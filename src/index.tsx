@@ -6,7 +6,7 @@ import { FaCube } from "react-icons/fa";
 type Res = { ok: boolean; msg: string };
 type Game = {
   appid: number; name: string; state: "enabled" | "off" | "unsupported" | "broken" | "panel";
-  detail: string; native: boolean; hint: string; running: boolean; live?: boolean; threads: number; level: number | null;
+  detail: string; native: boolean; hint: string; running: boolean; live?: boolean; plus?: boolean; plus_on?: boolean; threads: number; level: number | null;
 };
 
 const scan = callable<[], { games: Game[]; cpus: number; tool: boolean; update: boolean; latest: string; version: string }>("scan");
@@ -15,6 +15,7 @@ const checkUpdate = callable<[], Res>("check_update");
 type PluginUpd = { version: string; latest: string; url: string; hash: string } | null;
 const pluginUpdate = callable<[], PluginUpd>("plugin_update");
 const setThreads = callable<[number, number], Res>("set_threads");
+const setPlus = callable<[number, boolean], Res>("set_plus");
 const setLevel = callable<[number, number], Res>("set_level");
 const LEVELS = ["Off", "Low", "Medium", "High"];
 const enable = callable<[number, number], Res>("enable");
@@ -26,9 +27,11 @@ function Advanced({ g, cpus, locked }: { g: Game; cpus: number; locked: boolean 
   const [open, setOpen] = useState(false);
   const [n, setN] = useState(g.threads);
   const [lv, setLv] = useState(g.level ?? 0);
+  const [plus, setPlus_] = useState(!!g.plus_on);
   const timer = useRef<number>();
   useEffect(() => setN(g.threads), [g.threads]);
   useEffect(() => setLv(g.level ?? 0), [g.level]);
+  useEffect(() => setPlus_(!!g.plus_on), [g.plus_on]);
   return (
     <>
       <ButtonItem layout="below" onClick={() => setOpen(!open)}>{open ? "Hide advanced" : "Advanced"}</ButtonItem>
@@ -39,6 +42,14 @@ function Advanced({ g, cpus, locked }: { g: Game; cpus: number; locked: boolean 
           value={lv} min={0} max={3} step={1} notchCount={4} notchLabels={LEVELS.map((label, notchIndex) => ({ notchIndex, label, value: notchIndex }))}
           disabled={locked}
           onChange={(v) => { setLv(v); setLevel(g.appid, v).then(toast); }}
+        />
+      )}
+      {open && g.plus && (
+        <ToggleField
+          label="UnhobbleX+"
+          description="Extra savings: settled debris sleeps. Applies at the next game start"
+          checked={plus} disabled={g.running}
+          onChange={(v) => { setPlus_(v); setPlus(g.appid, v).then(toast); }}
         />
       )}
       {open && (
