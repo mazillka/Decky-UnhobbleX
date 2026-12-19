@@ -1,107 +1,201 @@
-"""Run on any Linux box: python3 tests/test_backend.py [--net]. Stubs `decky`, uses a temp HOME.
---net also downloads the real UnhobbleX release."""
-import asyncio, shutil, sys, tempfile, types, zlib
+"""pytest tests/ : backend logic on a fake Steam library (no Deck, no network)."""
+import asyncio, importlib, io, json, logging, sys, types, zipfile, zlib, hashlib
 from pathlib import Path
 
-home = Path(tempfile.mkdtemp())
-stub = types.ModuleType("decky")
-stub.DECKY_USER_HOME = str(home)
-stub.logger = __import__("logging").getLogger("t")
-sys.modules["decky"] = stub
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import main  # noqa: E402
+import pytest
 
-p = main.Plugin()
+ROOT = Path(__file__).resolve().parent.parent
+CORE = b"fake physx core"
+CORE_ID = (len(CORE), zlib.crc32(CORE) & 0xFFFFFFFF)
 run = asyncio.run
 
-# fake Borderlands 2 install
-lib = home / ".local/share/Steam"
-(lib / "steamapps").mkdir(parents=True)
-(lib / "steamapps/appmanifest_49520.acf").write_text('"AppState"\n{\n\t"installdir"\t\t"Borderlands 2"\n}\n')
-d = lib / "steamapps/common/Borderlands 2/Binaries/Win32"
-d.mkdir(parents=True)
-core = b"fake physx core"
-(d / "PhysXCore.dll").write_bytes(core)
-(d / "PhysXLoader.dll").write_bytes(b"original loader")
-main.GAMES[49520]["core"] = (len(core), zlib.crc32(core) & 0xFFFFFFFF)  # pretend this is the verified build
 
-r = run(p.scan())
-g = r["games"][0]
-assert g["appid"] == 49520 and g["state"] == "off" and g["native"] and not g["prefix"], g
-assert r["tool"] is False
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    """Fresh `main` module bound to a temp HOME holding a fake Borderlands 2 and Metro 2033."""
+    stub = types.ModuleType("decky")
+    stub.DECKY_USER_HOME = str(tmp_path)
+    stub.DECKY_PLUGIN_DIR = str(ROOT)
+    stub.logger = logging.getLogger("t")
+    monkeypatch.setitem(sys.modules, "decky", stub)
+    monkeypatch.syspath_prepend(str(ROOT))
+    sys.modules.pop("main", None)
+    main = importlib.import_module("main")
 
-# wrong PhysX build is refused
-(d / "PhysXCore.dll").write_bytes(b"other")
-assert run(p.scan())["games"][0]["state"] == "unsupported"
-assert run(p.enable(49520, 0))["ok"] is False
-(d / "PhysXCore.dll").write_bytes(core)
+    lib = tmp_path / ".local/share/Steam"
+    (lib / "steamapps").mkdir(parents=True)
 
-# fake downloaded tool, so enable() needs no network
-tool = main.TOOL_DIR / "UnhobbleX-9.9.9"
-(tool / "UnhobbleX-files/loader").mkdir(parents=True)
-(tool / "UnhobbleX.exe").write_bytes(b"MZ")
-(tool / "UnhobbleX-files/loader/PhysXLoader.dll").write_bytes(b"ours " + main.MARKER)
+    def install(appid, folder, sub=""):
+        (lib / f"steamapps/appmanifest_{appid}.acf").write_text(f'"AppState"\n{{\n\t"installdir"\t\t"{folder}"\n}}\n')
+        d = lib / "steamapps/common" / folder / sub
+        d.mkdir(parents=True)
+        return d
 
-r = run(p.enable(49520, 6)); assert r["ok"], r
-assert (d / "PhysXLoader.dll").read_bytes().endswith(main.MARKER)
-assert (d / main.ORIG).read_bytes() == b"original loader"
-assert (d / "physx_par.txt").read_text() == "6"
-assert run(p.scan())["games"][0]["state"] == "enabled"
-assert run(p.set_threads(49520, 99))["ok"] and (d / "physx_par.txt").read_text() == "32"
-r = run(p.enable(49520, 0)); assert r["ok"] and (d / main.ORIG).read_bytes() == b"original loader"  # idempotent
+    bl2 = install(49520, "Borderlands 2", "Binaries/Win32")
+    (bl2 / "PhysXCore.dll").write_bytes(CORE)
+    (bl2 / "PhysXLoader.dll").write_bytes(b"original loader")
+    main.GAMES[49520]["core"] = CORE_ID  # pretend this build is the verified one
 
-r = run(p.disable(49520)); assert r["ok"], r
-assert (d / "PhysXLoader.dll").read_bytes() == b"original loader"
-assert not (d / "physx_par.txt").exists()
-assert run(p.scan())["games"][0]["state"] == "off"
-assert run(p.set_threads(49520, 4))["ok"] is False  # not enabled
-assert run(p.disable(49999))["ok"] is False
-
-# game without its own core (Metro 2033): the core is unpacked from the bundled installer (7z stubbed here)
-(lib / "steamapps/appmanifest_43110.acf").write_text('"AppState"\n{\n\t"installdir"\t\t"Metro 2033"\n}\n')
-m = lib / "steamapps/common/Metro 2033"
-(m / "install").mkdir(parents=True)
-inst = b"HEAD" + b"MSIBYTES"
-(m / "install/x.exe").write_bytes(inst)
-core2 = b"core 2.8.3"
-main.GAMES[43110]["bundled"] = dict(path="install/x.exe", size=len(inst), msi=(4, 8), ver="2.8.3",
-                                    core=(len(core2), zlib.crc32(core2) & 0xFFFFFFFF))
+    tool = main.TOOL_DIR / "UnhobbleX-9.9.9"  # an already downloaded UnhobbleX
+    (tool / "UnhobbleX-files/loader").mkdir(parents=True)
+    (tool / "UnhobbleX.exe").write_bytes(b"MZ")
+    (tool / "UnhobbleX-files/loader/PhysXLoader.dll").write_bytes(b"ours " + main.MARKER)
+    main._LATEST.clear()
+    return types.SimpleNamespace(main=main, p=main.Plugin(), bl2=bl2, install=install, tmp=tmp_path)
 
 
-def fake7z(cmd, **kw):
-    out = Path(next(a for a in cmd if a.startswith("-o"))[2:])
-    assert Path(cmd[-1]).read_bytes() == b"MSIBYTES"
-    out.mkdir()
-    for n, b in {"PhysXCore.dll.G1": b"decoy", "PhysXCore.dll.G2": core2, "NxCooking.dll.G1": b"cook G1",
-                 "NxCooking.dll.G2": b"cook G2", "cudart32_30_9.dll.H": b"c32", "physxcudart64_20.dll.I": b"c64",
-                 "physxcudart_20.dll.J": b"cx"}.items():
-        (out / n).write_bytes(b)
+def game(e, appid):
+    return next(g for g in run(e.p.scan())["games"] if g["appid"] == appid)
 
 
-main.subprocess.run, main.shutil.which = fake7z, lambda n: "/usr/bin/7z"
-g = next(x for x in run(p.scan())["games"] if x["appid"] == 43110)
-assert g["state"] == "off" and g["native"], g
-r = run(p.enable(43110, 0)); assert r["ok"], r
-pin = m / "UnhobbleX_PhysX/v2.8.3"
-assert (pin / "PhysXCore.dll").read_bytes() == core2 and (pin / "PhysXCooking.dll").read_bytes() == b"cook G2"
-assert sorted(x.name for x in pin.iterdir()) == ["PhysXCooking.dll", "PhysXCore.dll", "cudart32_30_9.dll", "physxcudart_20.dll"]
-assert (m / "PhysXLoader.dll").read_bytes().endswith(main.MARKER) and (m / main.ADDED).exists() and not (m / main.ORIG).exists()
-assert run(p.enable(43110, 0))["ok"]  # idempotent
-r = run(p.disable(43110)); assert r["ok"], r
-assert not (m / "PhysXLoader.dll").exists() and not (m / "UnhobbleX_PhysX").exists() and not (m / main.ADDED).exists()
-(m / "install/x.exe").write_bytes(b"other")
-assert next(x for x in run(p.scan())["games"] if x["appid"] == 43110)["state"] == "unsupported"
-assert run(p.enable(43110, 0))["ok"] is False
+def test_scan_reports_game_off(env):
+    g = game(env, 49520)
+    assert g["state"] == "off" and g["native"] and not g["running"]
+    assert run(env.p.scan())["tool"] is True
 
-if "--net" in sys.argv:
-    shutil.rmtree(main.TOOL_DIR)
-    r = run(p.install_tool()); print(r); assert r["ok"], r
-    assert main._our_loader() and main._is_ours(main._our_loader())
-    assert run(p.scan())["tool"] is True
-    assert (main.TOOL_DIR / "version.txt").exists()
-    sc = run(p.scan()); assert sc["version"] and sc["update"] is False, sc
-    (main.TOOL_DIR / "version.txt").write_text("0.0.0")
-    run(p.check_update()); sc = run(p.scan()); assert sc["update"] is True, sc
 
-shutil.rmtree(home, ignore_errors=True)
-print("ok")
+def test_unknown_core_is_refused(env):
+    (env.bl2 / "PhysXCore.dll").write_bytes(b"other")
+    assert game(env, 49520)["state"] == "unsupported"
+    assert run(env.p.enable(49520, 0))["ok"] is False
+    assert (env.bl2 / "PhysXLoader.dll").read_bytes() == b"original loader"
+
+
+def test_enable_disable_roundtrip(env):
+    m, d = env.main, env.bl2
+    assert run(env.p.enable(49520, 6))["ok"]
+    assert (d / "PhysXLoader.dll").read_bytes().endswith(m.MARKER)
+    assert (d / m.ORIG).read_bytes() == b"original loader"
+    assert (d / "physx_par.txt").read_text() == "6"
+    assert game(env, 49520)["state"] == "enabled"
+    assert run(env.p.enable(49520, 0))["ok"]  # idempotent: backup of the real original survives
+    assert (d / m.ORIG).read_bytes() == b"original loader"
+    assert run(env.p.disable(49520))["ok"]
+    assert (d / "PhysXLoader.dll").read_bytes() == b"original loader"
+    assert not (d / "physx_par.txt").exists()
+
+
+def test_set_threads_clamped_and_needs_enable(env):
+    assert run(env.p.set_threads(49520, 4))["ok"] is False
+    run(env.p.enable(49520, 0))
+    assert run(env.p.set_threads(49520, 99))["ok"]
+    assert (env.bl2 / "physx_par.txt").read_text() == "32"
+
+
+def test_running_game_is_not_touched(env, monkeypatch):
+    monkeypatch.setattr(env.main, "_running", lambda exe: True)
+    assert run(env.p.enable(49520, 0))["msg"] == "Close the game first"
+    assert run(env.p.disable(49520))["ok"] is False
+
+
+def test_unknown_game(env):
+    assert run(env.p.disable(49999))["ok"] is False
+
+
+# ---- games that unpack the PhysX shipped with them (7z stubbed) --------------------------------------
+CORE2 = b"core 2.8.3"
+
+
+@pytest.fixture
+def metro(env, monkeypatch):
+    m = env.install(43110, "Metro 2033")
+    (m / "install").mkdir()
+    (m / "install/x.exe").write_bytes(b"HEAD" + b"MSIBYTES")
+    env.main.GAMES[43110]["bundled"] = dict(path="install/x.exe", size=12, msi=(4, 8), ver="2.8.3",
+                                            core=(len(CORE2), zlib.crc32(CORE2) & 0xFFFFFFFF))
+
+    def fake7z(cmd, **kw):
+        out = Path(next(a for a in cmd if a.startswith("-o"))[2:])
+        assert Path(cmd[-1]).read_bytes() == b"MSIBYTES"  # the MSI was cut out of the exe correctly
+        out.mkdir()
+        for n, b in {"PhysXCore.dll.G1": b"decoy", "PhysXCore.dll.G2": CORE2, "NxCooking.dll.G1": b"cook G1",
+                     "NxCooking.dll.G2": b"cook G2", "cudart32_30_9.dll.H": b"c32",
+                     "physxcudart64_20.dll.I": b"c64"}.items():
+            (out / n).write_bytes(b)
+
+    monkeypatch.setattr(env.main.subprocess, "run", fake7z)
+    monkeypatch.setattr(env.main.shutil, "which", lambda n: "/usr/bin/7z")
+    return m
+
+
+def test_bundled_enable_unpacks_right_core_and_disable_cleans(env, metro):
+    m = env.main
+    assert game(env, 43110)["state"] == "off"
+    assert run(env.p.enable(43110, 0))["ok"]
+    pin = metro / "UnhobbleX_PhysX/v2.8.3"
+    assert (pin / "PhysXCore.dll").read_bytes() == CORE2
+    assert (pin / "PhysXCooking.dll").read_bytes() == b"cook G2"  # same component guid as the core
+    assert sorted(x.name for x in pin.iterdir()) == ["PhysXCooking.dll", "PhysXCore.dll", "cudart32_30_9.dll"]
+    assert (metro / "PhysXLoader.dll").read_bytes().endswith(m.MARKER) and (metro / m.ADDED).exists()
+    assert run(env.p.enable(43110, 0))["ok"]
+    assert run(env.p.disable(43110))["ok"]
+    assert not (metro / "PhysXLoader.dll").exists() and not (metro / "UnhobbleX_PhysX").exists()
+
+
+def test_bundled_wrong_installer_is_refused_before_touching_files(env, metro):
+    (metro / "install/x.exe").write_bytes(b"other")
+    assert game(env, 43110)["state"] == "unsupported"
+    assert run(env.p.enable(43110, 0))["ok"] is False
+    assert not (metro / "PhysXLoader.dll").exists()
+
+
+def test_bundled_missing_7z_leaves_game_untouched(env, metro, monkeypatch):
+    monkeypatch.setattr(env.main.shutil, "which", lambda n: None)
+    r = run(env.p.enable(43110, 0))
+    assert r["ok"] is False and "7z" in r["msg"]
+    assert not (metro / "PhysXLoader.dll").exists() and not (metro / env.main.ADDED).exists()
+
+
+# ---- UnhobbleX download and updates (network mocked) -------------------------------------------------
+def fake_release(monkeypatch, main, zip_bytes, sums_hash, tag="v1.2.3"):
+    rel = {"tag_name": tag, "assets": [
+        {"name": f"UnhobbleX-{tag}-windows.zip", "browser_download_url": "https://github.com/villevu/UnhobbleX/a.zip"},
+        {"name": "SHA256SUMS.txt", "browser_download_url": "https://github.com/villevu/UnhobbleX/s.txt"}]}
+    sums = f"{sums_hash}  UnhobbleX-{tag}-windows.zip\n".encode()
+
+    def urlopen(url, timeout=0):
+        return io.BytesIO(json.dumps(rel).encode() if "api.github" in url else sums)
+
+    monkeypatch.setattr(main.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(main.urllib.request, "urlretrieve", lambda url, path: Path(path).write_bytes(zip_bytes))
+
+
+def make_zip():
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        z.writestr("UnhobbleX-1.2.3/UnhobbleX.exe", b"MZ")
+        z.writestr("UnhobbleX-1.2.3/UnhobbleX-files/loader/PhysXLoader.dll", b"new " + b"physx_loader attach")
+    return b.getvalue()
+
+
+def test_install_tool_rejects_bad_checksum(env, monkeypatch):
+    fake_release(monkeypatch, env.main, make_zip(), "0" * 64)
+    r = run(env.p.install_tool())
+    assert r["ok"] is False and "Checksum" in r["msg"]
+
+
+def test_install_and_update_refresh_loaders(env, monkeypatch):
+    m, z = env.main, make_zip()
+    run(env.p.enable(49520, 5))
+    fake_release(monkeypatch, m, z, hashlib.sha256(z).hexdigest())
+    assert run(env.p.install_tool())["ok"]
+    assert (env.bl2 / "PhysXLoader.dll").read_bytes().startswith(b"new ")  # enabled game got the new loader
+    assert (env.bl2 / "physx_par.txt").read_text() == "5"
+    s = run(env.p.scan())
+    assert s["version"] == "1.2.3" and s["update"] is False
+
+
+def test_update_flag_follows_latest_tag(env, monkeypatch):
+    env.main._LATEST["tag"] = "9.9.9"
+    (env.main.TOOL_DIR / "version.txt").write_text("9.9.9")
+    assert run(env.p.scan())["update"] is False
+    env.main._LATEST["tag"] = "10.0.0"
+    assert run(env.p.scan())["update"] is True
+
+
+def test_plugin_update_refuses_foreign_url(env, monkeypatch):
+    rel = {"tag_name": "v9.0.0", "assets": [
+        {"name": "decky-UnhobbleX.zip", "browser_download_url": "https://evil.example/x.zip"},
+        {"name": "SHA256SUMS.txt", "browser_download_url": "https://evil.example/s"}]}
+    monkeypatch.setattr(env.main.urllib.request, "urlopen", lambda url, timeout=0: io.BytesIO(json.dumps(rel).encode()))
+    assert run(env.p.plugin_update()) is None
