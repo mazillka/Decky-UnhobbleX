@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.3
+- **Advanced** section under each enabled game: physics threads slider (applies at the next game start). Hidden by default, so the main view stays one toggle per game.
+
 ## 0.3.2
 - **Update plugin** button when a newer release of this plugin exists. It opens Decky's own install prompt (one confirm). Decky offers no silent updates for plugins outside its store.
 

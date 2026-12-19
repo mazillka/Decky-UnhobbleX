@@ -1,27 +1,52 @@
 import { callable, definePlugin, toaster } from "@decky/api";
-import { ButtonItem, Field, PanelSection, PanelSectionRow, ToggleField, staticClasses } from "@decky/ui";
-import { useCallback, useEffect, useState } from "react";
+import { ButtonItem, Field, PanelSection, PanelSectionRow, SliderField, ToggleField, staticClasses } from "@decky/ui";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { FaCube } from "react-icons/fa";
 
 type Res = { ok: boolean; msg: string };
 type Game = {
   appid: number; name: string; state: "enabled" | "off" | "unsupported" | "broken" | "panel";
-  detail: string; native: boolean; hint: string; running: boolean;
+  detail: string; native: boolean; hint: string; running: boolean; threads: number;
 };
 
-const scan = callable<[], { games: Game[]; tool: boolean; update: boolean; latest: string; version: string }>("scan");
+const scan = callable<[], { games: Game[]; cpus: number; tool: boolean; update: boolean; latest: string; version: string }>("scan");
 const installTool = callable<[], Res>("install_tool");
 const checkUpdate = callable<[], Res>("check_update");
 type PluginUpd = { version: string; latest: string; url: string; hash: string } | null;
 const pluginUpdate = callable<[], PluginUpd>("plugin_update");
+const setThreads = callable<[number, number], Res>("set_threads");
 const enable = callable<[number, number], Res>("enable");
 const disable = callable<[number], Res>("disable");
 
 const toast = (r: Res) => toaster.toast({ title: "UnhobbleX", body: r.msg });
 
+function Advanced({ g, cpus, locked }: { g: Game; cpus: number; locked: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [n, setN] = useState(g.threads);
+  const timer = useRef<number>();
+  useEffect(() => setN(g.threads), [g.threads]);
+  return (
+    <>
+      <ButtonItem layout="below" onClick={() => setOpen(!open)}>{open ? "Hide advanced" : "Advanced"}</ButtonItem>
+      {open && (
+        <SliderField
+          label="Physics threads"
+          description="Applies at the next game start"
+          value={n} min={1} max={Math.max(8, Math.min(32, cpus))} step={1} showValue disabled={locked}
+          onChange={(v) => {
+            setN(v);
+            window.clearTimeout(timer.current);
+            timer.current = window.setTimeout(() => setThreads(g.appid, v).then(toast), 600);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
 function Content() {
   const [games, setGames] = useState<Game[] | null>(null);
-  const [tool, setTool] = useState({ tool: true, update: false, latest: "", version: "" });
+  const [tool, setTool] = useState({ cpus: 8, tool: true, update: false, latest: "", version: "" });
   const [busy, setBusy] = useState(false);
   const [pu, setPu] = useState<PluginUpd>(null);
   const refresh = useCallback(() => { scan().then((s) => { setGames(s.games); setTool(s); }).catch(() => {}); }, []);
@@ -82,7 +107,8 @@ function Content() {
       )}
       <PanelSection title="Faster PhysX">
         {games.map((g) => (
-          <PanelSectionRow key={g.appid}>
+          <Fragment key={g.appid}>
+          <PanelSectionRow>
             {g.state === "enabled" || g.state === "off" ? (
               <ToggleField
                 label={g.name}
@@ -101,6 +127,10 @@ function Content() {
               <Field label={g.name} description={g.detail} />
             )}
           </PanelSectionRow>
+          {g.state === "enabled" && (
+            <PanelSectionRow><Advanced g={g} cpus={tool.cpus} locked={busy || g.running} /></PanelSectionRow>
+          )}
+          </Fragment>
         ))}
       </PanelSection>
       <PanelSection>
