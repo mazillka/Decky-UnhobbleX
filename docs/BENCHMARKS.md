@@ -36,21 +36,6 @@ This config is partly GPU-bound (MSAA 4x at Medium), so a lighter graphics prese
 
 **Setting up Metro 2033 on the Deck had a catch.** The official UnhobbleX panel (run in Proton) installed its loader but then stopped with "PhysX 2.8.3.31 ... could not be unpacked: Windows Installer ... error 1627", because `msiexec /a` does not work in this Wine setup. I did what the panel does by hand on the Deck: cut the MSI out of the game's `install/PhysX_10.02.22_9.10.0222_SystemSoftware.exe` (offset 6152915, length 27258376), unpacked it with `7z`, and copied `PhysXCore.dll` (3,650,912 bytes, crc `0x2a41ecce`, as UnhobbleX expects), the matching cooking library and `cudart32_30_9.dll` into `UnhobbleX_PhysX/v2.8.3/` in the game folder. The panel then showed the game as "Ready". Panel-based games (Metro 2033, Mafia II, Arkham Asylum, Mirror's Edge) will likely hit the same error; the plugin does not automate this workaround yet.
 
-## Borderlands 2: no difference in the scene I could script
-
-Borderlands 2 has no built-in benchmark, so I scripted one: level 33 character, same spot in the open snow area near Sanctuary, PhysX set to High, 640x480, a fixed pattern of 5 cycles of "fire a Maliwan SMG for 5 s, reload" (about 42 s), frame times logged with MangoHud, 3 runs per config.
-
-| Config | Avg FPS | 1% low | CPU load |
-| --- | --- | --- | --- |
-| UnhobbleX off | 30.0 / 30.0 / 30.0 | 28.4 / 27.8 / 28.0 | 15% |
-| UnhobbleX on (8 threads) | 30.0 / 30.0 / 30.0 | 27.3 / 28.0 / 28.1 | 15% |
-
-Both configs sit at the 30 FPS cap the whole time and the CPU is nearly idle, so **this scene is not CPU-bound and shows no difference**. A rocket launcher volley gave the same flat 30 FPS. That is a statement about this scene, not a finding that UnhobbleX does nothing in Borderlands 2. The slowdowns people report need big fights with many enemies, which I could not reproduce repeatably.
-
-What this run did confirm: in a normal Steam-launched session the loader attached (`bl2/live: map SouthernShelf_P`, particle fluid created), the game did not crash or slow down, and turning it off restored the original loader.
-
-Raw data: [docs/bench/borderlands2](bench/borderlands2).
-
 ## How it was measured
 
 | | |
@@ -64,7 +49,7 @@ Raw data: [docs/bench/borderlands2](bench/borderlands2).
 
 Limits of this result, plainly:
 
-- **Few games, one scene each, one device.** Metro: Last Light and Metro 2033 show a gain, Borderlands 2 shows none in the scene I could script. Mafia II, Mirror's Edge and Batman: Arkham were not measured.
+- **Few games, one scene each, one device.** Metro: Last Light and Metro 2033 show a gain. Borderlands 2 was not measured: the first attempt ran with a frame limit on and is discarded. Mafia II, Mirror's Edge and Batman: Arkham were not measured.
 - **The scene is capped at 30 FPS** in its light parts (the reference run sits at exactly 30.0), so the average gain is smaller than it would be uncapped. The 1% low is not affected by that cap.
 - The scene is a scripted fight with lots of debris, so it is a best case for PhysX. A quiet level will not show this gain.
 - Single session, no thermal or battery sweep.
