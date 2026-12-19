@@ -17,7 +17,7 @@ Supported: Borderlands 2, Metro 2033, Metro: Last Light, Mafia II, Batman: Arkha
 - Open source, MIT
 
 ## Short post (Reddit / Discord / X)
-> Unofficial Decky plugin for UnhobbleX by villevu: multithreaded CPU PhysX for Borderlands 2, Metro, Mafia II, Batman: Arkham and Mirror's Edge. Download, set up and undo from the Quick Access menu. Early release, feedback welcome: https://github.com/mazillka/decky-UnhobbleX
+> Unofficial Decky plugin for UnhobbleX by villevu: multithreaded CPU PhysX for Borderlands 2, Metro, Mafia II, Batman: Arkham and Mirror's Edge. Download, set up and undo from the Quick Access menu. Early release, feedback welcome: https://github.com/mazillka/Decky-UnhobbleX
 > All credit for the tech goes to villevu: https://github.com/villevu/UnhobbleX
 
 ## Release blurb

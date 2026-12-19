@@ -13,7 +13,7 @@ from pathlib import Path
 
 import decky
 
-PLUGIN_API = "https://api.github.com/repos/mazillka/decky-UnhobbleX/releases/latest"
+PLUGIN_API = "https://api.github.com/repos/mazillka/Decky-UnhobbleX/releases/latest"
 RELEASES_API = "https://api.github.com/repos/villevu/UnhobbleX/releases/latest"
 HOME = Path(decky.DECKY_USER_HOME)
 STEAM = HOME / ".local/share/Steam"
@@ -303,7 +303,7 @@ class Plugin:
                 rel = json.load(r)
             assets = {a["name"]: a["browser_download_url"] for a in rel["assets"]}
             url = assets["decky-UnhobbleX.zip"]
-            if not url.startswith("https://github.com/mazillka/decky-UnhobbleX/"):
+            if not url.lower().startswith("https://github.com/mazillka/decky-unhobblex/"):
                 raise ValueError("unexpected URL")
             with urllib.request.urlopen(assets["SHA256SUMS.txt"], timeout=15) as r:
                 sums = r.read().decode()

@@ -1,6 +1,6 @@
 {
   "name": "decky-unhobblex",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "description": "Decky Loader plugin for UnhobbleX",
   "type": "module",
   "scripts": { "build": "rollup -c", "watch": "rollup -c -w" },

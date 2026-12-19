@@ -1,4 +1,4 @@
-# decky-UnhobbleX
+# Decky-UnhobbleX
 
 > Unofficial wrapper. **All thanks to [villevu](https://github.com/villevu), author of [UnhobbleX](https://github.com/villevu/UnhobbleX)**, which does the actual work. See [CREDITS.md](CREDITS.md).
 

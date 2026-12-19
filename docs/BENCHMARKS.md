@@ -77,4 +77,4 @@ Limits of this result, plainly:
 
 For games without a built-in benchmark use MangoHud: launch options `MANGOHUD=1 MANGOHUD_CONFIG=output_folder=/home/deck/bench,autostart_log=10,log_duration=60 %command%`, repeat one scene in the same way, then run the same `scripts/bench.py` on the MangoHud CSVs.
 
-Got numbers for another game? [Open an issue](https://github.com/mazillka/decky-UnhobbleX/issues) with the table and your device and OS version.
+Got numbers for another game? [Open an issue](https://github.com/mazillka/Decky-UnhobbleX/issues) with the table and your device and OS version.

@@ -3,9 +3,9 @@
 ## 1. Install the plugin
 In Desktop Mode, open a terminal on the Deck and run:
 ```sh
-curl -sL https://raw.githubusercontent.com/mazillka/decky-UnhobbleX/main/scripts/install.sh | sh
+curl -sL https://raw.githubusercontent.com/mazillka/Decky-UnhobbleX/main/scripts/install.sh | sh
 ```
-(or unzip `decky-UnhobbleX.zip` from the [Releases](https://github.com/mazillka/decky-UnhobbleX/releases) page into `~/homebrew/plugins/` and restart Decky). Needs [Decky Loader](https://decky.xyz).
+(or unzip `decky-UnhobbleX.zip` from the [Releases](https://github.com/mazillka/Decky-UnhobbleX/releases) page into `~/homebrew/plugins/` and restart Decky). Needs [Decky Loader](https://decky.xyz).
 
 ## 2. Prepare the game
 Install a supported game and **launch it once** with Proton so the Proton prefix exists. Supported: Borderlands 2, Metro 2033, Metro: Last Light, Mafia II (and demo), Batman: Arkham Asylum GOTY, Arkham City GOTY, Mirror's Edge (experimental).

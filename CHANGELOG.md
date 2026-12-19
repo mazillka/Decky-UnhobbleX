@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.5
+- Repository renamed to Decky-UnhobbleX; update links and the self-update URL check follow it. Plugin versions before 0.3.5 will not offer the Update plugin button any more (they reject the renamed download URL): install 0.3.5 once by hand.
+
 ## 0.3.4
 - Borderlands 2: **PhysX effects** (Off/Low/Medium/High) under Advanced, the game's own video setting. Turning UnhobbleX on switches it from Off to Medium, like UnhobbleX itself does.
 
