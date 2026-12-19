@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.7
+> Housekeeping so DeckyHub and Decky can recognise the plugin properly.
+
+### ✨ Changed
+- The plugin now names its GitHub repository, so DeckyHub can tell it apart from other plugins and offer its updates.
+- Each release ZIP carries a signed build attestation (`gh attestation verify decky-UnhobbleX.zip --repo mazillka/Decky-UnhobbleX`), and the release workflow runs DeckyHub's own release check.
+- The licence now names the right copyright holder.
+
 ## 0.3.6
 > The Update plugin button now has a real chance of working, and release pages read like this one.
 

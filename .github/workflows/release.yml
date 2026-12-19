@@ -4,6 +4,8 @@ on:
     tags: ["v*"]
 permissions:
   contents: write
+  id-token: write      # signing certificate for the build attestation
+  attestations: write
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -17,6 +19,9 @@ jobs:
       - run: pip install pytest && python -m pytest -q tests
       - run: python3 scripts/package.py
       - run: cd out && sha256sum decky-UnhobbleX.zip > SHA256SUMS.txt
+      - uses: actions/attest@v4
+        with:
+          subject-path: out/decky-UnhobbleX.zip
       - name: Release notes from CHANGELOG.md
         run: |
           v="${GITHUB_REF_NAME#v}"
@@ -29,3 +34,13 @@ jobs:
           files: |
             out/decky-UnhobbleX.zip
             out/SHA256SUMS.txt
+  deckyhub:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: mazillka/deckyhub-registry
+      - run: python3 scripts/check_release.py "$GITHUB_REPOSITORY" --tag "$GITHUB_REF_NAME"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
