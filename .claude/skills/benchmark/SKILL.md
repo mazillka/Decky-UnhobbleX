@@ -2,6 +2,8 @@
 name: benchmark
 description: Benchmark a game with and without UnhobbleX on the Deck and publish the numbers. Use when asked to measure or add benchmark results.
 ---
+**First: follow the `frame-limit` skill (frame limit must be off).**
+
 Rules that kept the numbers honest (see docs/BENCHMARKS.md):
 1. Prefer the game's own benchmark (Metro games ship one); run 3x per config and report the median, plus 1% and 0.1% lows via `python scripts/bench.py a.csv b.csv`.
 2. Same scene, same settings, AC power; only toggle UnhobbleX between configs. Confirm the loader attached (`physx_loader.log`: `ENABLED, N threads`).
