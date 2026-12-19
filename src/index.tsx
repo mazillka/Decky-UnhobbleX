@@ -12,6 +12,8 @@ type Game = {
 const scan = callable<[], { games: Game[]; tool: boolean; update: boolean; latest: string; version: string }>("scan");
 const installTool = callable<[], Res>("install_tool");
 const checkUpdate = callable<[], Res>("check_update");
+type PluginUpd = { version: string; latest: string; url: string; hash: string } | null;
+const pluginUpdate = callable<[], PluginUpd>("plugin_update");
 const enable = callable<[number, number], Res>("enable");
 const disable = callable<[number], Res>("disable");
 
@@ -21,10 +23,12 @@ function Content() {
   const [games, setGames] = useState<Game[] | null>(null);
   const [tool, setTool] = useState({ tool: true, update: false, latest: "", version: "" });
   const [busy, setBusy] = useState(false);
+  const [pu, setPu] = useState<PluginUpd>(null);
   const refresh = useCallback(() => { scan().then((s) => { setGames(s.games); setTool(s); }).catch(() => {}); }, []);
   useEffect(() => {
     refresh();
     checkUpdate().then(refresh).catch(() => {});
+    pluginUpdate().then(setPu).catch(() => {});
     const t = window.setInterval(refresh, 5000);
     return () => window.clearInterval(t);
   }, [refresh]);
@@ -48,6 +52,20 @@ function Content() {
   }
   return (
     <>
+      {pu && pu.latest !== pu.version && (
+        <PanelSection title="Plugin">
+          <PanelSectionRow>
+            <ButtonItem
+              layout="below"
+              description={`${pu.version} -> ${pu.latest}`}
+              // Decky's own install prompt: one confirm, then it reloads the plugin
+              onClick={() => (window as any).DeckyPluginLoader?.addPluginInstallPrompt("UnhobbleX", pu.latest, pu.url, pu.hash, 2)}
+            >
+              Update plugin
+            </ButtonItem>
+          </PanelSectionRow>
+        </PanelSection>
+      )}
       {(!tool.tool || tool.update) && (
         <PanelSection title="UnhobbleX">
           <PanelSectionRow>

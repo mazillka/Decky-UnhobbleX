@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.2
+- **Update plugin** button when a newer release of this plugin exists. It opens Decky's own install prompt (one confirm). Decky offers no silent updates for plugins outside its store.
+
 ## 0.3.1
 - **Install UnhobbleX** button when the tool is missing, **Update UnhobbleX** button when GitHub has a newer release (checked when the plugin opens). Updating also refreshes the loader of games that already run UnhobbleX.
 - Game toggles stay disabled until UnhobbleX is installed.

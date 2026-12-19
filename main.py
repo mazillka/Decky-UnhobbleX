@@ -13,6 +13,7 @@ from pathlib import Path
 
 import decky
 
+PLUGIN_API = "https://api.github.com/repos/mazillka/decky-UnhobbleX/releases/latest"
 RELEASES_API = "https://api.github.com/repos/villevu/UnhobbleX/releases/latest"
 HOME = Path(decky.DECKY_USER_HOME)
 STEAM = HOME / ".local/share/Steam"
@@ -274,6 +275,26 @@ class Plugin:
         except Exception:
             decky.logger.exception("check_update")
         return {"ok": True}
+
+    async def plugin_update(self):
+        """Newest release of this plugin: {version, latest, url, hash} (Decky installs it after the user confirms)."""
+        def get():
+            mine = json.loads((Path(decky.DECKY_PLUGIN_DIR) / "package.json").read_text())["version"]
+            with urllib.request.urlopen(PLUGIN_API, timeout=15) as r:
+                rel = json.load(r)
+            assets = {a["name"]: a["browser_download_url"] for a in rel["assets"]}
+            url = assets["decky-UnhobbleX.zip"]
+            if not url.startswith("https://github.com/mazillka/decky-UnhobbleX/"):
+                raise ValueError("unexpected URL")
+            with urllib.request.urlopen(assets["SHA256SUMS.txt"], timeout=15) as r:
+                sums = r.read().decode()
+            h = next(l.split()[0] for l in sums.splitlines() if l.strip().endswith("decky-UnhobbleX.zip"))
+            return {"version": mine, "latest": rel["tag_name"].lstrip("v"), "url": url, "hash": h}
+        try:
+            return await asyncio.to_thread(get)
+        except Exception:
+            decky.logger.exception("plugin_update")
+            return None
 
     # ---- download -------------------------------------------------------------------------
     async def install_tool(self):
