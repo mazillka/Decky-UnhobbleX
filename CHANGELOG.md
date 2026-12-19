@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.9
 
 ### ✨ New
 - **Change physics threads while you play** (only with a UnhobbleX loader that has the live link, currently open PR villevu/UnhobbleX#3). The Advanced slider then applies right away instead of at the next game start. With the current loader nothing changes.
