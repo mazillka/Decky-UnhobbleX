@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import urllib.request
 import zipfile
 import zlib
@@ -24,8 +25,10 @@ MARKER = b"physx_loader attach"  # text every build of UnhobbleX's loader contai
 EXTRA_FILES = ["physx_par.txt", "physx_processor.txt", "physx_loader.log", "unhobblex_working.txt"]
 
 # Mirrors UnhobbleX tools/UnhobbleX/Games.cs. `sub`: folder holding PhysXLoader.dll.
-# `core`: (size, crc32) of the game's own PhysXCore.dll that UnhobbleX verifies. Games with a core are handled
-# natively here (same steps as UnhobbleX's Install/Remove). The rest need the official panel (runtime pinning etc.).
+# `core`: (size, crc32) of the game's own PhysXCore.dll that UnhobbleX verifies. `bundled`: the game has no core of its
+# own, so UnhobbleX unpacks the one from the PhysX installer that came with the game (path, exe size, where the MSI sits
+# in the exe, runtime version, core identity) into UnhobbleX_PhysX/v<ver>. Both kinds are handled natively here (same
+# steps as UnhobbleX's Install/Remove). The rest need the official panel.
 GAMES = {
     49520: dict(name="Borderlands 2", sub="Binaries/Win32", exe="Borderlands2.exe", core=(4318208, 0x986310DD),
                 hint="In game: Video > PhysX Effects: Medium or High"),
@@ -33,10 +36,19 @@ GAMES = {
                 needs=["cudart32_41_22.dll"], hint="Original game only (not Redux)"),
     200260: dict(name="Batman: Arkham City GOTY", sub="Binaries/Win32", exe="BatmanAC.exe", core=(3569000, 0x0048B81F),
                  hint="In game: PhysX set to Normal or High"),
-    43110: dict(name="Metro 2033", sub="", exe="metro2033.exe"),
-    50130: dict(name="Mafia II", sub="pc", exe="mafia2.exe"),
-    50280: dict(name="Mafia II Public Demo", sub="pc", exe="mafia2.exe"),
-    35140: dict(name="Batman: Arkham Asylum GOTY", sub="Binaries", exe="ShippingPC-BmGame.exe"),
+    43110: dict(name="Metro 2033", sub="", exe="metro2033.exe", hint="In game: Options > Advanced PhysX: on",
+                bundled=dict(path="install/PhysX_10.02.22_9.10.0222_SystemSoftware.exe", size=34304352,
+                             msi=(6152915, 27258376), ver="2.8.3", core=(3650912, 0x2A41ECCE))),
+    50130: dict(name="Mafia II", sub="pc", exe="mafia2.exe", hint="In game: Options > Display > APEX PhysX: Medium or High",
+                bundled=dict(path="../3rd/PhysX_9.10.0513_SystemSoftware.msi", size=26978304, ver="2.8.3",
+                             core=(3032416, 0xB25965F1))),
+    50280: dict(name="Mafia II Public Demo", sub="pc", exe="mafia2.exe", hint="In game: Options > Display > APEX PhysX: Medium or High",
+                bundled=dict(path="../3rd/PhysX_9.10.0513_SystemSoftware.msi", size=26978304, ver="2.8.3",
+                             core=(3032416, 0xB25965F1))),
+    35140: dict(name="Batman: Arkham Asylum GOTY", sub="Binaries", exe="ShippingPC-BmGame.exe",
+                hint="In game: Options > Graphics > PhysX: Normal or High",
+                bundled=dict(path="../redist/PhysX_9.08.14_9.09.0814_SystemSoftware.exe", size=41212184,
+                             msi=(6153046, 34131976), ver="2.8.1", core=(4543768, 0xAB09441A))),
     17410: dict(name="Mirror's Edge (experimental)", sub="Binaries", exe="MirrorsEdge.exe"),
 }
 
@@ -136,13 +148,70 @@ def _default_threads(g):
     return 12 if (os.cpu_count() or 0) >= 16 else 8
 
 
+def _native(g):
+    return bool(g.get("core") or g.get("bundled"))
+
+
+def _pin(d, b):
+    """Unpack the game's own PhysX core from its bundled installer into UnhobbleX_PhysX/v<ver>.
+    Same as UnhobbleX's `msiexec /a`, which fails under Proton (error 1627), done with 7z (ships with SteamOS)."""
+    if (d / "PhysXCore.dll").exists():  # the game carries its own core: that one wins, nothing to pin
+        return
+    dest = d / "UnhobbleX_PhysX" / ("v" + b["ver"])
+    cur = dest / "PhysXCore.dll"
+    if cur.exists() and (cur.stat().st_size, _crc(cur)) == tuple(b["core"]) and (dest / "PhysXCooking.dll").exists():
+        return
+    sz = shutil.which("7z") or shutil.which("7za")
+    if not sz:
+        raise RuntimeError("7z not found: needed to unpack the game's PhysX")
+    src = d / b["path"]
+    if not src.exists() or src.stat().st_size != b["size"]:
+        raise RuntimeError("The game's PhysX installer is missing or not the expected one")
+    with tempfile.TemporaryDirectory() as t:
+        msi, x = Path(t) / "physx.msi", Path(t) / "x"
+        with open(src, "rb") as i:
+            if b.get("msi"):
+                i.seek(b["msi"][0])
+            msi.write_bytes(i.read(b["msi"][1]) if b.get("msi") else i.read())
+        subprocess.run([sz, "x", "-y", f"-o{x}", str(msi)], check=True, timeout=180,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # 7z names files "<name>.<component guid>"; a core's cooking library shares its guid
+        core = next((c for c in x.glob("PhysXCore.dll.*")
+                     if (c.stat().st_size, _crc(c)) == tuple(b["core"])), None)
+        if not core:
+            raise RuntimeError("The installer does not hold the expected PhysX core")
+        guid = core.name.split(".dll.", 1)[1]
+        cook = next((x / f"{n}.dll.{guid}" for n in ("PhysXCooking", "NxCooking") if (x / f"{n}.dll.{guid}").exists()), None)
+        if not cook:
+            raise RuntimeError("The PhysX cooking library is missing from the installer")
+        fresh = dest.with_name(dest.name + ".new")
+        shutil.rmtree(fresh, ignore_errors=True)
+        fresh.mkdir(parents=True)
+        shutil.copyfile(core, fresh / "PhysXCore.dll")
+        shutil.copyfile(cook, fresh / "PhysXCooking.dll")
+        for c in x.iterdir():  # the CUDA runtime the core imports
+            m = re.match(r"((?:physx)?cudart[^.]*\.dll)\.", c.name, re.I)
+            if m and "64" not in m.group(1):
+                shutil.copyfile(c, fresh / m.group(1))
+        shutil.rmtree(dest, ignore_errors=True)
+        os.replace(fresh, dest)
+
+
 def _status(appid, d):
     """-> (state, detail). state: enabled | off | unsupported | broken | panel"""
     g = GAMES[appid]
     loader = d / "PhysXLoader.dll"
+    b = g.get("bundled")
+    if b:
+        if loader.exists() and _is_ours(loader):
+            return "enabled", "UnhobbleX is active"
+        src = d / b["path"]
+        if not src.exists() or src.stat().st_size != b["size"]:
+            return "unsupported", "The game's PhysX installer is missing or changed: verify the game files in Steam"
+        return "off", "Original PhysX"
     if not g.get("core"):
         active = (d / ORIG).exists() or (d / ADDED).exists()
-        return "panel", "UnhobbleX set up (use the panel)" if active else "Needs the UnhobbleX panel"
+        return "panel", "UnhobbleX set up" if active else "Not supported yet"
     core = d / "PhysXCore.dll"
     if not core.exists():
         return "broken", "PhysXCore.dll is missing: verify the game files in Steam"
@@ -174,7 +243,7 @@ class Plugin:
             state, detail = _status(appid, d)
             games.append({
                 "appid": appid, "name": g["name"], "state": state, "detail": detail,
-                "native": bool(g.get("core")), "hint": g.get("hint", ""),
+                "native": _native(g), "hint": g.get("hint", ""),
                 "threads": _threads_of(d) or _default_threads(g),
                 "prefix": _prefix(appid) is not None,
                 "running": _running(g["exe"]),
@@ -219,7 +288,7 @@ class Plugin:
     # ---- native enable / disable (same steps as UnhobbleX Install / Remove) -----------------
     async def enable(self, appid: int, threads: int = 0):
         g, f = GAMES.get(appid), _find(appid)
-        if not g or not f or not g.get("core"):
+        if not g or not f or not _native(g):
             return {"ok": False, "msg": "Not supported natively"}
         d = f[0]
         state, detail = _status(appid, d)
@@ -232,8 +301,12 @@ class Plugin:
             if not r["ok"]:
                 return r
         try:
+            if g.get("bundled"):  # first: nothing is touched if the unpack fails
+                await asyncio.to_thread(_pin, d, g["bundled"])
             ours, loader, orig = _our_loader(), d / "PhysXLoader.dll", d / ORIG
-            if state == "off":
+            if state == "off" and not loader.exists():  # the game used the system loader: remember to delete ours on disable
+                (d / ADDED).write_text("Original installation used the system loader; Remove deletes only UnhobbleX's local loader.")
+            elif state == "off":
                 if not orig.exists():
                     shutil.copyfile(loader, orig)
                 elif orig.read_bytes() != loader.read_bytes():  # game was updated: keep what must come back
@@ -247,7 +320,7 @@ class Plugin:
             n = max(1, min(32, int(threads or _threads_of(d) or _default_threads(g))))
             (d / "physx_par.txt").write_text(str(n))
             return {"ok": True, "msg": f"UnhobbleX enabled ({n} threads)"}
-        except OSError as e:
+        except (OSError, RuntimeError, subprocess.SubprocessError) as e:
             decky.logger.exception("enable")
             return {"ok": False, "msg": str(e)}
 

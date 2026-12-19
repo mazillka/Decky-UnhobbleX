@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+- One toggle per game, nothing else: the panel, the Download button and the thread slider are gone (threads are automatic). Mafia II and Arkham Asylum use the same toggle but are untested on a real Deck.
+- Metro 2033 is now a native one-tap toggle. The plugin unpacks the PhysX that came with the game (`7z`, because UnhobbleX's `msiexec` step fails under Proton) and installs the loader, no panel needed.
+- Verified on a real Deck: +23% average FPS and +75% 1% low in Metro 2033's Frontline benchmark (see docs/BENCHMARKS.md).
+
 ## 0.2.1
 - Fix: find the Proton prefix in any Steam library (Steam keeps it on the main drive for SD-card games).
 

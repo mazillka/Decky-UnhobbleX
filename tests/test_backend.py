@@ -57,6 +57,42 @@ assert run(p.scan())["games"][0]["state"] == "off"
 assert run(p.set_threads(49520, 4))["ok"] is False  # not enabled
 assert run(p.disable(49999))["ok"] is False
 
+# game without its own core (Metro 2033): the core is unpacked from the bundled installer (7z stubbed here)
+(lib / "steamapps/appmanifest_43110.acf").write_text('"AppState"\n{\n\t"installdir"\t\t"Metro 2033"\n}\n')
+m = lib / "steamapps/common/Metro 2033"
+(m / "install").mkdir(parents=True)
+inst = b"HEAD" + b"MSIBYTES"
+(m / "install/x.exe").write_bytes(inst)
+core2 = b"core 2.8.3"
+main.GAMES[43110]["bundled"] = dict(path="install/x.exe", size=len(inst), msi=(4, 8), ver="2.8.3",
+                                    core=(len(core2), zlib.crc32(core2) & 0xFFFFFFFF))
+
+
+def fake7z(cmd, **kw):
+    out = Path(next(a for a in cmd if a.startswith("-o"))[2:])
+    assert Path(cmd[-1]).read_bytes() == b"MSIBYTES"
+    out.mkdir()
+    for n, b in {"PhysXCore.dll.G1": b"decoy", "PhysXCore.dll.G2": core2, "NxCooking.dll.G1": b"cook G1",
+                 "NxCooking.dll.G2": b"cook G2", "cudart32_30_9.dll.H": b"c32", "physxcudart64_20.dll.I": b"c64",
+                 "physxcudart_20.dll.J": b"cx"}.items():
+        (out / n).write_bytes(b)
+
+
+main.subprocess.run, main.shutil.which = fake7z, lambda n: "/usr/bin/7z"
+g = next(x for x in run(p.scan())["games"] if x["appid"] == 43110)
+assert g["state"] == "off" and g["native"], g
+r = run(p.enable(43110, 0)); assert r["ok"], r
+pin = m / "UnhobbleX_PhysX/v2.8.3"
+assert (pin / "PhysXCore.dll").read_bytes() == core2 and (pin / "PhysXCooking.dll").read_bytes() == b"cook G2"
+assert sorted(x.name for x in pin.iterdir()) == ["PhysXCooking.dll", "PhysXCore.dll", "cudart32_30_9.dll", "physxcudart_20.dll"]
+assert (m / "PhysXLoader.dll").read_bytes().endswith(main.MARKER) and (m / main.ADDED).exists() and not (m / main.ORIG).exists()
+assert run(p.enable(43110, 0))["ok"]  # idempotent
+r = run(p.disable(43110)); assert r["ok"], r
+assert not (m / "PhysXLoader.dll").exists() and not (m / "UnhobbleX_PhysX").exists() and not (m / main.ADDED).exists()
+(m / "install/x.exe").write_bytes(b"other")
+assert next(x for x in run(p.scan())["games"] if x["appid"] == 43110)["state"] == "unsupported"
+assert run(p.enable(43110, 0))["ok"] is False
+
 if "--net" in sys.argv:
     shutil.rmtree(main.TOOL_DIR)
     r = run(p.install_tool()); print(r); assert r["ok"], r

@@ -4,7 +4,7 @@
 
 [Decky Loader](https://decky.xyz) plugin for [UnhobbleX](https://github.com/villevu/UnhobbleX) (multithreaded CPU PhysX for Borderlands 2, Metro, Mafia II, Batman: Arkham, Mirror's Edge).
 
-UnhobbleX is a Windows tool, so the plugin does not reimplement its engine. For **Borderlands 2, Metro: Last Light and Batman: Arkham City** it applies UnhobbleX's own install steps natively, with the same PhysX-build checks, so you get a **one-tap toggle** and a thread slider, with no Wine and no extra window. The other games (Metro 2033, Mafia II, Arkham Asylum, Mirror's Edge) need runtime pinning, so the plugin opens the official panel in the game's Proton prefix.
+UnhobbleX is a Windows tool, so the plugin does not reimplement its engine. For **Borderlands 2, Metro 2033, Metro: Last Light and Batman: Arkham City** it applies UnhobbleX's own install steps natively, with the same PhysX-build checks, so you get **one toggle per game**, with no Wine and no extra window. It only changes files in the game folder (no launch options), so it does not clash with other plugins such as frame generation. Mafia II and Arkham Asylum use the same toggle but are untested on a real Deck.
 
 ## Screenshots
 | Off | On |
@@ -15,7 +15,7 @@ UnhobbleX is a Windows tool, so the plugin does not reimplement its engine. For 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (diagram) and the [user guide](docs/GUIDE.md).
 
 ## Use
-Run each game once with Proton, then open the plugin, press **Download UnhobbleX**, then **open setup panel** for a game. The panel is a normal window: use **Desktop Mode** (Game Mode may hide it).
+Open the plugin and flip the toggle next to your game, then start the game from Steam. Nothing else.
 
 ## Tested on a real Steam Deck
 - Release download and checksum, game detection (SD card), Decky install, UI.
@@ -35,8 +35,8 @@ Real Steam Deck, each game's own benchmark, Advanced PhysX on, median of 3 runs:
 Borderlands 2 was also tested, but the scene I could script is not CPU-bound (flat 30 FPS with and without UnhobbleX), so it shows no difference there. It helps in physics-heavy scenes, it does not make Advanced PhysX free on 4 cores. One game, one scene, one Deck. Full method, raw data and limits: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Limits
-- Only Steam installs. The panel (other games) is a Windows window: use Desktop Mode.
-- Panel games: under Proton the panel can stop with a PhysX unpack error (Windows Installer 1627). It was fixed by hand on Metro 2033, see [docs/BENCHMARKS.md](docs/BENCHMARKS.md); the plugin does not automate that yet.
+- Only Steam installs. Mirror's Edge (experimental) is not supported by the plugin.
+- Metro 2033 unpacks the PhysX that came with the game using `7z` (SteamOS has it), because UnhobbleX's own `msiexec` step fails under Proton (error 1627). The other panel games would hit that error; they are not automated yet.
 - Unrecognized PhysX builds are left untouched, same as UnhobbleX.
 
 ## Build

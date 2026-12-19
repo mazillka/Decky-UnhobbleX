@@ -11,7 +11,7 @@ Supported: Borderlands 2, Metro 2033, Metro: Last Light, Mafia II, Batman: Arkha
 ## Highlights
 - One-tap download of the latest UnhobbleX, verified against the author's `SHA256SUMS.txt`
 - Detects supported games on the internal drive and SD card
-- One-tap native toggle + thread slider for Borderlands 2, Metro: Last Light, Arkham City
+- One-tap native toggle + thread slider for Borderlands 2, Metro 2033, Metro: Last Light, Arkham City
 - Official panel in the right Proton prefix for the rest
 - Turning it off restores the original files byte for byte
 - Open source, MIT
