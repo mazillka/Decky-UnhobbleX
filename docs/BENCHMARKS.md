@@ -36,6 +36,17 @@ This config is partly GPU-bound (MSAA 4x at Medium), so a lighter graphics prese
 
 **Setting up Metro 2033 on the Deck had a catch.** The official UnhobbleX panel (run in Proton) installed its loader but then stopped with "PhysX 2.8.3.31 ... could not be unpacked: Windows Installer ... error 1627", because `msiexec /a` does not work in this Wine setup. I did what the panel does by hand on the Deck: cut the MSI out of the game's `install/PhysX_10.02.22_9.10.0222_SystemSoftware.exe` (offset 6152915, length 27258376), unpacked it with `7z`, and copied `PhysXCore.dll` (3,650,912 bytes, crc `0x2a41ecce`, as UnhobbleX expects), the matching cooking library and `cudart32_30_9.dll` into `UnhobbleX_PhysX/v2.8.3/` in the game folder. The panel then showed the game as "Ready". Panel-based games (Metro 2033, Mafia II, Arkham Asylum, Mirror's Edge) will likely hit the same error; the plugin does not automate this workaround yet.
 
+## Mafia II: no gain in the scene I scripted
+
+Mafia II (Classic), APEX PhysX High, "Capture the Town Hall" checkpoint, aiming at the square and firing 5 cycles of 8 shots plus a reload (about 55 s), frame limit off, 2 runs per config. Raw data: `docs/bench/mafia-2/`.
+
+| UnhobbleX | Avg FPS | 1% low | CPU load |
+| --- | --- | --- | --- |
+| off | 60.1 / 60.1 | 50.2 / 50.9 | 30% |
+| on (8 threads) | 60.7 / 60.8 | 44.5 / 44.1 | 46% |
+
+Both configs sit at 60 FPS (the screen's refresh rate), so **this scene is not CPU-bound and shows no gain**. With UnhobbleX on, the 1% low was about 6 FPS lower and CPU load higher in both runs, which may be the cost of its threading with nothing to speed up. Two runs per config; not a proof either way. A heavier fight might change this.
+
 ## How it was measured
 
 | | |

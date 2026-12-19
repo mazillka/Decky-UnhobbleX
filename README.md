@@ -41,7 +41,7 @@ The plugin never touches launch options, so it does not clash with frame-generat
 | Borderlands 2 | Tested on a Deck |
 | Metro 2033 | Tested on a Deck (plugin unpacks the game's own PhysX) |
 | Metro: Last Light | Tested on a Deck |
-| Mafia II | Loader runs; FPS gain not measured yet |
+| Mafia II | Loader runs; no FPS gain in the scene I tested (it already ran at 60) |
 | Batman: Arkham Asylum, Arkham City | Supported by UnhobbleX; not tried here |
 
 Not supported: games using newer PhysX (Redux editions, Metro Exodus, Borderlands 3) and BioShock (it uses Havok).
