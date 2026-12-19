@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- New **UnhobbleX+** switch in Advanced for Metro: Last Light (extra savings). Applies at the next game start. Not benchmarked yet.
+- Benchmarks: Metro 2033 at Quality Low runs about twice as fast with UnhobbleX (36.7 to 72.0 FPS).
+
 ## 0.3.9
 
 ### ✨ New
