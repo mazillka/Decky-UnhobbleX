@@ -39,6 +39,16 @@ Borderlands 2 was also tested, but the scene I could script is not CPU-bound (fl
 - Metro 2033 unpacks the PhysX that came with the game using `7z` (SteamOS has it), because UnhobbleX's own `msiexec` step fails under Proton (error 1627). The other panel games would hit that error; they are not automated yet.
 - Unrecognized PhysX builds are left untouched, same as UnhobbleX.
 
+## A note on how this is made
+This plugin was written with AI assistance (Claude Code, by Anthropic), directed and reviewed by the maintainer. What that means in practice:
+- The code, tests, docs and website were drafted by the AI; the maintainer decides what goes in and runs the releases.
+- It is checked on a real Steam Deck, not only in tests. The numbers in [docs/BENCHMARKS.md](docs/BENCHMARKS.md) come from real runs, and the same file says which games were not measured.
+- Games and PhysX builds are copied from UnhobbleX's own tables, never guessed. Anything untested is labelled as such (Mafia II and Arkham Asylum have the toggle but are less tested).
+- It downloads the official UnhobbleX release and checks its SHA-256. It does not contain UnhobbleX's code.
+- UnhobbleX is the work of [villevu](https://github.com/villevu/UnhobbleX), not of this plugin. How UnhobbleX itself was made is the author's to say: [question open here](https://github.com/villevu/UnhobbleX/issues/17).
+
+Found something wrong? Please open an issue.
+
 ## Build
 `pnpm install && pnpm build`, then zip `dist/`, `main.py`, `plugin.json`, `package.json`, `LICENSE`, `README.md` as `decky-UnhobbleX/`.
 
