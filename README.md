@@ -1,55 +1,84 @@
+<div align="center">
+
 # Decky-UnhobbleX
 
-> Unofficial wrapper. **All thanks to [villevu](https://github.com/villevu), author of [UnhobbleX](https://github.com/villevu/UnhobbleX)**, which does the actual work. See [CREDITS.md](CREDITS.md).
+**Faster PhysX on Steam Deck, one toggle per game.**
 
-[Decky Loader](https://decky.xyz) plugin for [UnhobbleX](https://github.com/villevu/UnhobbleX) (multithreaded CPU PhysX for Borderlands 2, Metro, Mafia II, Batman: Arkham, Mirror's Edge).
+A [Decky Loader](https://decky.xyz) plugin for [UnhobbleX](https://github.com/villevu/UnhobbleX), which runs old CPU PhysX on all your cores instead of one.
 
-UnhobbleX is a Windows tool, so the plugin does not reimplement its engine. For **Borderlands 2, Metro 2033, Metro: Last Light and Batman: Arkham City** it applies UnhobbleX's own install steps natively, with the same PhysX-build checks, so you get **one toggle per game**, with no Wine and no extra window. It only changes files in the game folder (no launch options), so it does not clash with other plugins such as frame generation. Mafia II and Arkham Asylum use the same toggle but are untested on a real Deck.
+[![release](https://img.shields.io/github/v/release/mazillka/Decky-UnhobbleX?color=1d75cc)](https://github.com/mazillka/Decky-UnhobbleX/releases/latest)
+[![ci](https://github.com/mazillka/Decky-UnhobbleX/actions/workflows/ci.yml/badge.svg)](https://github.com/mazillka/Decky-UnhobbleX/actions/workflows/ci.yml)
+[![license](https://img.shields.io/badge/license-MIT-1d75cc)](LICENSE)
 
-## Screenshots
-| Off | On |
-| --- | --- |
-| ![Off](docs/img/menu-off.png) | ![On](docs/img/menu.png) |
+<img src="docs/img/menu.png" width="320" alt="The plugin's menu"> <img src="docs/img/menu-off.png" width="320" alt="The menu before UnhobbleX is installed">
 
-## How it works
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (diagram) and the [user guide](docs/GUIDE.md).
+</div>
+
+## Why
+
+Many 2010-era games (Borderlands 2, Metro, Mafia II) run PhysX on the CPU, and only on one thread. On a four-core Deck that is the bottleneck in fights and explosions. UnhobbleX spreads that work over every core. This plugin puts it behind a switch.
+
+## Install
+
+1. In Decky open **Developer**, then **Install plugin from URL**.
+2. Paste `https://github.com/mazillka/Decky-UnhobbleX/releases/latest/download/decky-UnhobbleX.zip`.
+3. Open the plugin and press **Install UnhobbleX**.
+
+Needs Decky Loader on SteamOS. Later updates (for the plugin and for UnhobbleX) appear as buttons in the same menu.
 
 ## Use
-Open the plugin and flip the toggle next to your game, then start the game from Steam. Nothing else.
 
-## Tested on a real Steam Deck
-- Release download and checksum, game detection (SD card), Decky install, UI.
-- Borderlands 2: toggle on swaps the loader and backs up the original; the loader attaches in game under Proton 11 (`par/bl2: hook installed in core 2.8.4.6 ... ENABLED, 8 threads total`, PhysX processor: CPU); toggle off restores the original byte for byte.
-- Metro: Last Light: native toggle on and off, loader active in the game, benchmark numbers above. Toggle off restores the original loader.
-- Not measured: other games' performance; a full play session. Panel-based games and Arkham City were not run.
+Flip the toggle next to a game, then start it as usual. Turn it off to get the original files back exactly.
 
-## Benchmarks
-Real Steam Deck, each game's own benchmark, Advanced PhysX on, median of 3 runs:
+The plugin never touches launch options, so it does not clash with frame-generation or other plugins. Under **Advanced** you can set physics threads, and for Borderlands 2 the in-game PhysX level.
+
+## Games
+
+| Game | Status |
+| --- | --- |
+| Borderlands 2 | Tested on a Deck |
+| Metro 2033 | Tested on a Deck (plugin unpacks the game's own PhysX) |
+| Metro: Last Light | Tested on a Deck |
+| Mafia II | Loader runs; FPS gain not measured yet |
+| Batman: Arkham Asylum, Arkham City | Supported by UnhobbleX; not tried here |
+
+Not supported: games using newer PhysX (Redux editions, Metro Exodus, Borderlands 3) and BioShock (it uses Havok).
+
+## Does it help?
+
+Real Steam Deck, each game's own benchmark, Advanced PhysX on, median of 3 runs.
 
 | Game / scene | UnhobbleX off | UnhobbleX **on** |
 | --- | --- | --- |
-| Metro: Last Light, D6 (1280x800 Low) | 19.0 avg / 3.2 1% low | **22.0** (+16%) / **6.7** (2.1x) |
-| Metro 2033, Frontline (1024x768 Medium) | 21.7 avg / 6.5 1% low | **26.7** (+23%) / **11.4** (+75%) |
-| Metro: Last Light with Advanced PhysX off (reference) | 30.0 (capped) / 27.6 | |
+| Metro: Last Light | 19.0 avg / 3.2 1% low | **22.0** (+16%) / **6.7** (2.1x) |
+| Metro 2033 | 21.7 avg / 6.5 1% low | **26.7** (+23%) / **11.4** (+75%) |
 
-Borderlands 2 was also tested, but the scene I could script is not CPU-bound (flat 30 FPS with and without UnhobbleX), so it shows no difference there. It helps in physics-heavy scenes, it does not make Advanced PhysX free on 4 cores. One game, one scene, one Deck. Full method, raw data and limits: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+<img src="docs/img/bench.svg" width="560" alt="Benchmark chart">
 
-## Limits
-- Only Steam installs. Mirror's Edge (experimental) is not supported by the plugin.
-- Metro 2033 unpacks the PhysX that came with the game using `7z` (SteamOS has it), because UnhobbleX's own `msiexec` step fails under Proton (error 1627). The other panel games would hit that error; they are not automated yet.
-- Unrecognized PhysX builds are left untouched, same as UnhobbleX.
+It helps in physics-heavy scenes and does not make Advanced PhysX free on four cores. One scene per game, one Deck. Method and raw data: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+
+## Good to know
+
+- Steam installs only.
+- Metro 2033, Mafia II and Arkham Asylum ship their own PhysX installer; the plugin unpacks it with `7z` (SteamOS has it) because UnhobbleX's own step fails under Proton.
+- Unrecognised PhysX builds are left untouched.
+- UnhobbleX's in-game overlay and hotkeys do not work under Proton, so the plugin sets things up before the game starts.
+
+More: [user guide](docs/GUIDE.md), [architecture](docs/ARCHITECTURE.md), [changelog](CHANGELOG.md), [credits](CREDITS.md).
 
 ## A note on how this is made
-This plugin was written with AI assistance (Claude Code, by Anthropic), directed and reviewed by the maintainer. What that means in practice:
-- The code, tests, docs and website were drafted by the AI; the maintainer decides what goes in and runs the releases.
-- It is checked on a real Steam Deck, not only in tests. The numbers in [docs/BENCHMARKS.md](docs/BENCHMARKS.md) come from real runs, and the same file says which games were not measured.
-- Games and PhysX builds are copied from UnhobbleX's own tables, never guessed. Anything untested is labelled as such (Mafia II and Arkham Asylum have the toggle but are less tested).
-- It downloads the official UnhobbleX release and checks its SHA-256. It does not contain UnhobbleX's code.
-- UnhobbleX is the work of [villevu](https://github.com/villevu/UnhobbleX), not of this plugin. How UnhobbleX itself was made is the author's to say: [question open here](https://github.com/villevu/UnhobbleX/issues/17).
+
+This plugin was written with AI assistance (Claude Code, by Anthropic), directed and reviewed by the maintainer.
+- Code, tests, docs and site were drafted by the AI; the maintainer decides what goes in and runs releases.
+- It is checked on a real Steam Deck, not only in tests. The numbers come from real runs, and [docs/BENCHMARKS.md](docs/BENCHMARKS.md) says what was not measured.
+- Games and PhysX builds are copied from UnhobbleX's own tables, never guessed. Anything untested is labelled.
+- It downloads the official UnhobbleX release and checks its SHA-256. It contains none of UnhobbleX's code.
+- UnhobbleX is the work of [villevu](https://github.com/villevu/UnhobbleX). How it was made is the author's to say: [question open here](https://github.com/villevu/UnhobbleX/issues/17).
 
 Found something wrong? Please open an issue.
 
 ## Build
-`pnpm install && pnpm build`, then zip `dist/`, `main.py`, `plugin.json`, `package.json`, `LICENSE`, `README.md` as `decky-UnhobbleX/`.
 
-MIT, same as UnhobbleX.
+`pnpm install && pnpm build`, then `python -m pytest -q tests`. Zip `dist/`, `main.py`, `plugin.json`, `package.json`, `LICENSE`, `README.md` as `decky-UnhobbleX/`.
+
+MIT licensed. Thanks to villevu for UnhobbleX.
