@@ -47,6 +47,17 @@ Mafia II (Classic), APEX PhysX High, "Capture the Town Hall" checkpoint, aiming 
 
 Both configs sit at 60 FPS (the screen's refresh rate), so **this scene is not CPU-bound and shows no gain**. With UnhobbleX on, the 1% low was about 6 FPS lower and CPU load higher in both runs, which may be the cost of its threading with nothing to speed up. Two runs per config; not a proof either way. A heavier fight might change this.
 
+## Borderlands 2: no gain in the scene I scripted
+
+Borderlands 2, PhysX High, 640x480, level 33 character in the snow area near Sanctuary, frame limit off. Each run fires and reloads a Maliwan weapon 5 times (about 42 s). 3 runs per config, interleaved, a full game start for each. Raw data: `docs/bench/borderlands2/`.
+
+| UnhobbleX | Avg FPS (3 runs) | 1% low (3 runs) | CPU load |
+| --- | --- | --- | --- |
+| off | 62.3 / 62.1 / 62.1 | 48.7 / 47.0 / 51.9 | 23% |
+| on (8 threads) | 62.3 / 62.1 / 62.1 | 44.5 / 51.7 / 51.8 | 23-24% |
+
+Both configs run at about 62 FPS with the CPU mostly idle, so **this scene is not CPU-bound and shows no gain**. The 1% low differences are within run-to-run noise. A heavier fight might change this.
+
 ## How it was measured
 
 | | |
@@ -60,7 +71,7 @@ Both configs sit at 60 FPS (the screen's refresh rate), so **this scene is not C
 
 Limits of this result, plainly:
 
-- **Few games, one scene each, one device.** Metro: Last Light and Metro 2033 show a gain. Borderlands 2 was not measured: the first attempt ran with a frame limit on and is discarded. Mafia II, Mirror's Edge and Batman: Arkham were not measured.
+- **Few games, one scene each, one device.** Metro: Last Light and Metro 2033 show a gain. Borderlands 2 and Mafia II show none in the scenes I could script (the first Borderlands 2 attempt had a frame limit on and was discarded). Mafia II, Mirror's Edge and Batman: Arkham were not measured.
 - **The scene is capped at 30 FPS** in its light parts (the reference run sits at exactly 30.0), so the average gain is smaller than it would be uncapped. The 1% low is not affected by that cap.
 - The scene is a scripted fight with lots of debris, so it is a best case for PhysX. A quiet level will not show this gain.
 - Single session, no thermal or battery sweep.
