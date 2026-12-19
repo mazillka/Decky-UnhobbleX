@@ -60,6 +60,17 @@ The same frontline benchmark with Quality Low and AAA instead of Medium and MSAA
 - 4 threads already give almost all of it.
 - I tried to log CPU load during the runs, but the logger stopped after a few seconds, so there are no CPU numbers.
 
+## UnhobbleX+ in Metro: Last Light
+
+Same benchmark as above (D6, DirectX 10, 1024x768, Quality Low, frame limit off, Advanced PhysX on, 8 threads), UnhobbleX on in both. Switched between plain and UnhobbleX+ with the plugin toggle, alternating, 2 launches x 3 runs each. The loader log confirmed "starting in Enhanced" for the UnhobbleX+ launches.
+
+| Mode | Runs | Avg FPS | 1% low | 0.1% low |
+| --- | --- | --- | --- | --- |
+| UnhobbleX | 6 | 39.4 | 6.9 | 5.4 |
+| UnhobbleX+ | 6 | 40.9 | 7.3 | 5.7 |
+
+A small gain (about 4% average FPS), the same direction in both pairs of launches. It is within what a few more runs could move, so treat it as "slightly better in this scene", not a big win. The data is in `docs/bench/metro-ll-plus/`.
+
 ## Mafia II: no gain in the scene I scripted
 
 Mafia II (Classic), APEX PhysX High, "Capture the Town Hall" checkpoint, aiming at the square and firing 5 cycles of 8 shots plus a reload (about 55 s), frame limit off, 2 runs per config. Raw data: `docs/bench/mafia-2/`.
