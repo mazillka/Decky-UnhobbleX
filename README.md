@@ -4,6 +4,8 @@
 
 **Faster PhysX on Steam Deck, one toggle per game.**
 
+> **Unofficial.** Not made by, endorsed by or affiliated with villevu or UnhobbleX. It only downloads their official release.
+
 A [Decky Loader](https://decky.xyz) plugin for [UnhobbleX](https://github.com/villevu/UnhobbleX), which runs old CPU PhysX on all your cores instead of one.
 
 [![release](https://img.shields.io/github/v/release/mazillka/Decky-UnhobbleX?color=1d75cc)](https://github.com/mazillka/Decky-UnhobbleX/releases/latest)
