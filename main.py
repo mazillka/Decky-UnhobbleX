@@ -32,6 +32,7 @@ EXTRA_FILES = ["physx_par.txt", "physx_processor.txt", "physx_loader.log", "unho
 # steps as UnhobbleX's Install/Remove). The rest need the official panel.
 GAMES = {
     49520: dict(name="Borderlands 2", sub="Binaries/Win32", exe="Borderlands2.exe", core=(4318208, 0x986310DD),
+                ini="Documents/My Games/Borderlands 2/WillowGame/Config/WillowEngine.ini",  # PhysXLevel 0 off .. 3 high
                 hint="In game: Video > PhysX Effects: Medium or High"),
     43160: dict(name="Metro: Last Light", sub="", exe="MetroLL.exe", core=(3421504, 0x31808860), threads=12,
                 needs=["cudart32_41_22.dll"], hint="Original game only (not Redux)"),
@@ -236,6 +237,24 @@ def _status(appid, d):
     return "off", "Original PhysX"
 
 
+def _ini(appid):
+    """The game's UE3 ini inside its Proton prefix, or None (no such setting / no prefix / not written yet)."""
+    g, pre = GAMES[appid], _prefix(appid)
+    if not g.get("ini") or not pre:
+        return None
+    p = pre / "pfx/drive_c/users/steamuser" / g["ini"]
+    return p if p.exists() else None
+
+
+_LEVEL = re.compile(r"^(PhysXLevel\s*=\s*)(\d+)", re.M)
+
+
+def _level(appid):
+    ini = _ini(appid)
+    m = _LEVEL.search(ini.read_text(errors="ignore")) if ini else None
+    return int(m.group(2)) if m else None
+
+
 def _threads_of(d):
     try:
         return int((d / "physx_par.txt").read_text().strip())
@@ -255,7 +274,7 @@ class Plugin:
             games.append({
                 "appid": appid, "name": g["name"], "state": state, "detail": detail,
                 "native": _native(g), "hint": g.get("hint", ""),
-                "threads": _threads_of(d) or _default_threads(g),
+                "threads": _threads_of(d) or _default_threads(g), "level": _level(appid),
                 "prefix": _prefix(appid) is not None,
                 "running": _running(g["exe"]),
             })
@@ -371,6 +390,8 @@ class Plugin:
             os.replace(tmp, loader)
             n = max(1, min(32, int(threads or _threads_of(d) or _default_threads(g))))
             (d / "physx_par.txt").write_text(str(n))
+            if _level(appid) == 0:  # PhysX effects off in game: UnhobbleX itself switches them to Medium here
+                await self.set_level(appid, 2)
             return {"ok": True, "msg": f"UnhobbleX enabled ({n} threads)"}
         except (OSError, RuntimeError, subprocess.SubprocessError) as e:
             decky.logger.exception("enable")
@@ -411,6 +432,21 @@ class Plugin:
         n = max(1, min(32, int(threads)))
         (d / "physx_par.txt").write_text(str(n))
         return {"ok": True, "msg": f"{n} physics threads (applies at next game start)"}
+
+    async def set_level(self, appid: int, level: int):
+        g, ini = GAMES.get(appid), _ini(appid) if appid in GAMES else None
+        if not ini:
+            return {"ok": False, "msg": "Start the game once so it writes its settings"}
+        if _running(g["exe"]):
+            return {"ok": False, "msg": "Close the game first"}
+        try:
+            text = ini.read_bytes().decode("utf-8", "surrogateescape")
+            new = _LEVEL.sub(lambda m: m.group(1) + str(max(0, min(3, int(level)))), text, count=1)
+            if new != text:
+                ini.write_bytes(new.encode("utf-8", "surrogateescape"))
+            return {"ok": True, "msg": "PhysX effects set"}
+        except OSError as e:
+            return {"ok": False, "msg": str(e)}
 
     # ---- official panel (for games that need runtime pinning) ----------------------------------
     async def open_panel(self, appid: int):

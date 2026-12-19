@@ -199,3 +199,19 @@ def test_plugin_update_refuses_foreign_url(env, monkeypatch):
         {"name": "SHA256SUMS.txt", "browser_download_url": "https://evil.example/s"}]}
     monkeypatch.setattr(env.main.urllib.request, "urlopen", lambda url, timeout=0: io.BytesIO(json.dumps(rel).encode()))
     assert run(env.p.plugin_update()) is None
+
+
+# ---- in-game PhysX effects level (Borderlands 2 ini inside the Proton prefix) ----------------------------
+def test_physx_level_read_write_and_auto_medium(env):
+    ini = env.tmp / ".local/share/Steam/steamapps/compatdata/49520/pfx/drive_c/users/steamuser" / env.main.GAMES[49520]["ini"]
+    ini.parent.mkdir(parents=True)
+    ini.write_bytes(b"[Engine]\r\nPhysXLevel=0\r\nOther=1\r\n")
+    assert game(env, 49520)["level"] == 0
+    assert run(env.p.enable(49520, 0))["ok"]
+    assert ini.read_bytes() == b"[Engine]\r\nPhysXLevel=2\r\nOther=1\r\n"  # CRLF kept, only the level changed
+    assert run(env.p.set_level(49520, 99))["ok"] and game(env, 49520)["level"] == 3
+
+
+def test_physx_level_without_prefix(env):
+    assert game(env, 49520)["level"] is None
+    assert run(env.p.set_level(49520, 2))["ok"] is False

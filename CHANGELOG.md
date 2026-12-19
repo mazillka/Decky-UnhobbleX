@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.4
+- Borderlands 2: **PhysX effects** (Off/Low/Medium/High) under Advanced, the game's own video setting. Turning UnhobbleX on switches it from Off to Medium, like UnhobbleX itself does.
+
 ## 0.3.3
 - **Advanced** section under each enabled game: physics threads slider (applies at the next game start). Hidden by default, so the main view stays one toggle per game.
 

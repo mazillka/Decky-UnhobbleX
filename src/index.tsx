@@ -6,7 +6,7 @@ import { FaCube } from "react-icons/fa";
 type Res = { ok: boolean; msg: string };
 type Game = {
   appid: number; name: string; state: "enabled" | "off" | "unsupported" | "broken" | "panel";
-  detail: string; native: boolean; hint: string; running: boolean; threads: number;
+  detail: string; native: boolean; hint: string; running: boolean; threads: number; level: number | null;
 };
 
 const scan = callable<[], { games: Game[]; cpus: number; tool: boolean; update: boolean; latest: string; version: string }>("scan");
@@ -15,6 +15,8 @@ const checkUpdate = callable<[], Res>("check_update");
 type PluginUpd = { version: string; latest: string; url: string; hash: string } | null;
 const pluginUpdate = callable<[], PluginUpd>("plugin_update");
 const setThreads = callable<[number, number], Res>("set_threads");
+const setLevel = callable<[number, number], Res>("set_level");
+const LEVELS = ["Off", "Low", "Medium", "High"];
 const enable = callable<[number, number], Res>("enable");
 const disable = callable<[number], Res>("disable");
 
@@ -23,11 +25,22 @@ const toast = (r: Res) => toaster.toast({ title: "UnhobbleX", body: r.msg });
 function Advanced({ g, cpus, locked }: { g: Game; cpus: number; locked: boolean }) {
   const [open, setOpen] = useState(false);
   const [n, setN] = useState(g.threads);
+  const [lv, setLv] = useState(g.level ?? 0);
   const timer = useRef<number>();
   useEffect(() => setN(g.threads), [g.threads]);
+  useEffect(() => setLv(g.level ?? 0), [g.level]);
   return (
     <>
       <ButtonItem layout="below" onClick={() => setOpen(!open)}>{open ? "Hide advanced" : "Advanced"}</ButtonItem>
+      {open && g.level !== null && (
+        <SliderField
+          label="PhysX effects"
+          description="The game's own video setting"
+          value={lv} min={0} max={3} step={1} notchCount={4} notchLabels={LEVELS.map((label, notchIndex) => ({ notchIndex, label, value: notchIndex }))}
+          disabled={locked}
+          onChange={(v) => { setLv(v); setLevel(g.appid, v).then(toast); }}
+        />
+      )}
       {open && (
         <SliderField
           label="Physics threads"
