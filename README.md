@@ -44,6 +44,8 @@ The plugin never touches launch options, so it does not clash with frame-generat
 | Mafia II | Loader runs; no FPS gain in the scene I tested (it already ran at 60) |
 | Batman: Arkham Asylum, Arkham City | Supported by UnhobbleX; not tried here |
 
+Back up your saves before trying a new game: UnhobbleX is young and lightly tested.
+
 Not supported: games using newer PhysX (Redux editions, Metro Exodus, Borderlands 3) and BioShock (it uses Havok).
 
 ## Does it help?
@@ -75,7 +77,7 @@ This plugin was written with AI assistance (Claude Code, by Anthropic), directed
 - It is checked on a real Steam Deck, not only in tests. The numbers come from real runs, and [docs/BENCHMARKS.md](docs/BENCHMARKS.md) says what was not measured.
 - Games and PhysX builds are copied from UnhobbleX's own tables, never guessed. Anything untested is labelled.
 - It downloads the official UnhobbleX release and checks its SHA-256. It contains none of UnhobbleX's code.
-- UnhobbleX is the work of [villevu](https://github.com/villevu/UnhobbleX). How it was made is the author's to say: [question open here](https://github.com/villevu/UnhobbleX/issues/17).
+- UnhobbleX is the work of [villevu](https://github.com/villevu/UnhobbleX). He says it was built with coding agents (Claude, Codex, Gemini) plus his own testing, and that it has not had enough testing yet to promise it never breaks a game ([his answer](https://github.com/villevu/UnhobbleX/issues/17)). Steam's *Verify integrity of game files* restores any game this plugin touched.
 
 Found something wrong? Please open an issue.
 
