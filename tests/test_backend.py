@@ -82,20 +82,15 @@ def test_set_threads_clamped_and_needs_enable(env):
     assert (env.bl2 / "physx_par.txt").read_text() == "32"
 
 
-def make_block(env, monkeypatch, version=4, beats=True):
-    """A loader control block as the PR #3 loader keeps it; sleep() stands in for the game ticking its heartbeat."""
+def make_block(env, monkeypatch, version=4, mapped=True):
+    """A loader control block as the PR #3 loader keeps it; `mapped` says whether a (fake) game process still maps the file."""
     import struct
     d = env.tmp / "shm"
     d.mkdir()
     p = d / "PhysXParCtl_308"
     p.write_bytes(struct.pack("<II", 0x43505850, version) + bytes(0x1000))
     monkeypatch.setattr(env.main, "CTL_DIR", d)
-    def tick(_):
-        if beats:
-            with open(p, "r+b") as f:
-                f.seek(0x14)
-                f.write(struct.pack("<I", 1 + struct.unpack("<I", p.read_bytes()[0x14:0x18])[0]))
-    monkeypatch.setattr(env.main.time, "sleep", tick)
+    monkeypatch.setattr(env.main, "_mapped", lambda: {str(p)} if mapped else set())
     return p
 
 
@@ -110,7 +105,7 @@ def test_threads_change_live_when_the_game_runs(env, monkeypatch):
     assert (env.bl2 / "physx_par.txt").read_text() == "5"
 
 
-@pytest.mark.parametrize("kw", [dict(version=3), dict(beats=False)])
+@pytest.mark.parametrize("kw", [dict(version=3), dict(mapped=False)])
 def test_foreign_or_stale_block_is_ignored(env, monkeypatch, kw):
     run(env.p.enable(49520, 0))
     p = make_block(env, monkeypatch, **kw)

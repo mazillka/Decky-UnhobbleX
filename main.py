@@ -8,7 +8,6 @@ import ssl
 import struct
 import subprocess
 import tempfile
-import time
 import urllib.request
 import zipfile
 import zlib
@@ -164,23 +163,32 @@ def _is_ours(path):
 
 
 # Loader control block (UnhobbleX PR #3 loader only; older loaders never create it). Layout: loader/par_ctl.h v4.
-CTL_DIR, CTL_MAGIC, CTL_VERSION, CTL_HEARTBEAT, CTL_THREADS = Path("/dev/shm/UnhobbleX"), 0x43505850, 4, 0x14, 0x1C
+CTL_DIR, CTL_MAGIC, CTL_VERSION, CTL_THREADS = Path("/dev/shm/UnhobbleX"), 0x43505850, 4, 0x1C
+
+
+def _mapped():
+    """Control-block files some process still has mapped. A file left by a killed game (wineserver gone too) is not mapped,
+    and unlike the heartbeat this also holds in menus. Same test as UnhobbleX's Linux panel (livemon.find_live)."""
+    found = set()
+    for m in Path("/proc").glob("[0-9]*/maps"):
+        try:
+            for line in m.read_text(errors="ignore").splitlines():
+                i = line.find(str(CTL_DIR))
+                if i >= 0:
+                    found.add(line[i:].split(" (deleted)")[0].strip())
+        except OSError:
+            pass
+    return found
 
 
 def _live_block():
-    """Path of a running game's control block (magic/version match, heartbeat moving), else None."""
-    def beat(p):
-        with open(p, "rb") as f:
-            return struct.unpack_from("<I", f.read(0x18), CTL_HEARTBEAT)[0]
+    """Path of a running game's control block (magic and version match, file still mapped), else None."""
+    mapped = _mapped()
     for p in CTL_DIR.glob("PhysXParCtl_*"):
         try:
             with open(p, "rb") as f:
-                if struct.unpack("<II", f.read(8)) != (CTL_MAGIC, CTL_VERSION):
-                    continue
-            b = beat(p)
-            time.sleep(0.3)  # shortcut: a killed game leaves a stale file, so wait to see the heartbeat move; fine for one game at a time
-            if beat(p) != b:
-                return p
+                if struct.unpack("<II", f.read(8)) == (CTL_MAGIC, CTL_VERSION) and str(p) in mapped:
+                    return p
         except (OSError, struct.error):
             pass
     return None
