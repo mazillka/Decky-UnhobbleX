@@ -32,11 +32,11 @@ EXTRA_FILES = ["physx_par.txt", "par_enhanced.txt", "physx_processor.txt", "phys
 # `core`: (size, crc32) of the game's own PhysXCore.dll that UnhobbleX verifies. `bundled`: the game has no core of its
 # own, so UnhobbleX unpacks the one from the PhysX installer that came with the game (path, exe size, where the MSI sits
 # in the exe, runtime version, core identity) into UnhobbleX_PhysX/v<ver>. Both kinds are handled natively here (same
-# steps as UnhobbleX's Install/Remove). The rest need the official panel.
+# steps as UnhobbleX's Install/Remove).
 GAMES = {
     49520: dict(name="Borderlands 2", sub="Binaries/Win32", exe="Borderlands2.exe", core=(4318208, 0x986310DD),
                 ini="Documents/My Games/Borderlands 2/WillowGame/Config/WillowEngine.ini",  # PhysXLevel 0 off .. 3 high
-                hint="In game: Video > PhysX Effects: Medium or High"),
+                hint="In game: Video > PhysX Effects: Medium or High", note="Little or no gain in my tests"),
     43160: dict(name="Metro: Last Light", sub="", exe="MetroLL.exe", core=(3421504, 0x31808860), threads=12,
                 needs=["cudart32_41_22.dll"], hint="Original game only (not Redux)", plus=True),
     200260: dict(name="Batman: Arkham City GOTY", sub="Binaries/Win32", exe="BatmanAC.exe", core=(3569000, 0x0048B81F),
@@ -44,10 +44,10 @@ GAMES = {
     43110: dict(name="Metro 2033", sub="", exe="metro2033.exe", hint="In game: Options > Advanced PhysX: on",
                 bundled=dict(path="install/PhysX_10.02.22_9.10.0222_SystemSoftware.exe", size=34304352,
                              msi=(6152915, 27258376), ver="2.8.3", core=(3650912, 0x2A41ECCE))),
-    50130: dict(name="Mafia II", sub="pc", exe="mafia2.exe", hint="In game: Options > Display > APEX PhysX: Medium or High",
+    50130: dict(name="Mafia II", sub="pc", exe="mafia2.exe", hint="In game: Options > Display > APEX PhysX: Medium or High", note="Little or no gain in my tests",
                 bundled=dict(path="../3rd/PhysX_9.10.0513_SystemSoftware.msi", size=26978304, ver="2.8.3",
                              core=(3032416, 0xB25965F1))),
-    50280: dict(name="Mafia II Public Demo", sub="pc", exe="mafia2.exe", hint="In game: Options > Display > APEX PhysX: Medium or High",
+    50280: dict(name="Mafia II Public Demo", sub="pc", exe="mafia2.exe", hint="In game: Options > Display > APEX PhysX: Medium or High", note="Little or no gain in my tests",
                 bundled=dict(path="../3rd/PhysX_9.10.0513_SystemSoftware.msi", size=26978304, ver="2.8.3",
                              core=(3032416, 0xB25965F1))),
     35140: dict(name="Batman: Arkham Asylum GOTY", sub="Binaries", exe="ShippingPC-BmGame.exe",
@@ -83,36 +83,6 @@ def _prefix(appid):
         if p.exists():
             return p
     return None
-
-
-def _proton(appid):
-    cfg = STEAM / "config/config.vdf"
-    name = None
-    if cfg.exists():
-        m = re.search(r'"%d"\s*\{\s*"name"\s+"([^"]+)"' % appid, cfg.read_text(errors="ignore"))
-        name = m.group(1) if m else None
-    if name:
-        p = STEAM / "compatibilitytools.d" / name / "proton"
-        if p.exists():
-            return p
-    found = []
-    for lib in _libraries():
-        found += list((lib / "steamapps/common").glob("Proton*/proton"))
-    # The prefix remembers the Proton that made it ("11.0-100"); an older Proton must not touch it.
-    pre = _prefix(appid)
-    ver = pre / "version" if pre else None
-    if ver and ver.exists():
-        want = ver.read_text().strip().split("-")[0]
-        for p in found:
-            if re.search(r"Proton (Hotfix|%s)\b" % re.escape(want), p.parent.name) and "Experimental" not in p.parent.name:
-                return p
-
-    # shortcut: no mapping and no prefix version: newest numbered Proton.
-    def key(p):
-        m = re.search(r"Proton (\d+)\.(\d+)", p.parent.name)
-        return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
-
-    return max(found, key=key) if found else None
 
 
 def _tool_exe():
@@ -169,10 +139,21 @@ def _open(url, timeout=30):
     return urllib.request.urlopen(url, timeout=timeout, context=_ssl_context())
 
 
+_DL = {"pct": None}  # progress of the running download, for the panel
+
+
 def _fetch(url, dest, timeout=60):
     """Download with a timeout (urlretrieve has none and can hang the backend thread)."""
     with _open(url, timeout=timeout) as r, open(dest, "wb") as f:
-        shutil.copyfileobj(r, f)
+        total = int(getattr(r, "headers", {}).get("Content-Length") or 0)
+        done = 0
+        try:
+            while chunk := r.read(1 << 17):
+                f.write(chunk)
+                done += len(chunk)
+                _DL["pct"] = done * 100 // total if total else None
+        finally:
+            _DL["pct"] = None
 
 
 def _is_ours(path):
@@ -271,7 +252,7 @@ def _pin(d, b):
 
 
 def _status(appid, d):
-    """-> (state, detail). state: enabled | off | unsupported | broken | panel"""
+    """-> (state, detail). state: enabled | off | unsupported | broken"""
     g = GAMES[appid]
     loader = d / "PhysXLoader.dll"
     b = g.get("bundled")
@@ -282,9 +263,6 @@ def _status(appid, d):
         if not src.exists() or src.stat().st_size != b["size"]:
             return "unsupported", "The game's PhysX installer is missing or changed: verify the game files in Steam"
         return "off", "Original PhysX"
-    if not g.get("core"):
-        active = (d / ORIG).exists() or (d / ADDED).exists()
-        return "panel", "UnhobbleX set up" if active else "Not supported yet"
     core = d / "PhysXCore.dll"
     if not core.exists():
         return "broken", "PhysXCore.dll is missing: verify the game files in Steam"
@@ -338,7 +316,7 @@ class Plugin:
             running = _running(g["exe"])
             games.append({
                 "appid": appid, "name": g["name"], "state": state, "detail": detail,
-                "native": _native(g), "hint": g.get("hint", ""),
+                "native": _native(g), "hint": g.get("hint", ""), "note": g.get("note", ""),
                 "threads": _threads_of(d) or _default_threads(g), "level": _level(appid),
                 "prefix": _prefix(appid) is not None,
                 "running": running,
@@ -349,7 +327,7 @@ class Plugin:
         ver = _tool_version() if exe else ""
         update = bool(exe and _LATEST.get("tag") and _LATEST["tag"] != ver)
         return {"games": games, "tool": exe is not None, "version": ver, "update": update,
-                "latest": _LATEST.get("tag", ""), "cpus": os.cpu_count() or 8}
+                "latest": _LATEST.get("tag", ""), "cpus": os.cpu_count() or 8, "download": _DL["pct"]}
 
     async def check_update(self):
         """Ask GitHub for the newest UnhobbleX release (the UI calls this once when it opens)."""
@@ -360,7 +338,21 @@ class Plugin:
             _LATEST["tag"] = await asyncio.to_thread(get)
         except Exception:
             decky.logger.exception("check_update")
-        return {"ok": True}
+            return {"ok": False, "msg": "Can't reach GitHub, so updates can't be checked"}
+        return {"ok": True, "msg": ""}
+
+    async def diagnostics(self):
+        """Plain text for bug reports: versions, every detected game's state, the tail of the plugin log."""
+        s = await self.scan()
+        mine = json.loads((Path(decky.DECKY_PLUGIN_DIR) / "package.json").read_text())["version"]
+        out = [f"plugin {mine}, UnhobbleX {s['version'] or 'not installed'}, latest {s['latest'] or '?'}, cpus {s['cpus']}"]
+        out += [f"{g['name']} ({g['appid']}): {g['state']}, {g['threads']} threads, plus={g['plus_on']}, {g['detail']}" for g in s["games"]]
+        log = getattr(decky, "DECKY_PLUGIN_LOG", None)
+        try:
+            out += ["--- log ---"] + Path(log).read_text(errors="ignore").splitlines()[-15:] if log else []
+        except OSError:
+            pass
+        return {"ok": True, "msg": "\n".join(out)}
 
     async def plugin_update(self):
         """Newest release of this plugin: {version, latest, url, hash} (Decky installs it after the user confirms)."""
@@ -548,23 +540,3 @@ class Plugin:
             return {"ok": True, "msg": "PhysX effects set"}
         except OSError as e:
             return {"ok": False, "msg": str(e)}
-
-    # ---- official panel (for games that need runtime pinning) ----------------------------------
-    async def open_panel(self, appid: int):
-        exe, proton, f = _tool_exe(), _proton(appid), _find(appid)
-        if not exe:
-            return {"ok": False, "msg": "Download UnhobbleX first"}
-        if not proton or not f:
-            return {"ok": False, "msg": "Proton or game not found"}
-        prefix = _prefix(appid)
-        if not prefix:
-            return {"ok": False, "msg": "Run the game once with Proton first (no prefix yet)"}
-        env = dict(os.environ,
-                   DISPLAY=os.environ.get("DISPLAY") or ":0",  # Decky's backend has none; :0 is Steam's / the desktop X
-                   STEAM_COMPAT_DATA_PATH=str(prefix),
-                   STEAM_COMPAT_CLIENT_INSTALL_PATH=str(STEAM),
-                   STEAM_COMPAT_APP_ID=str(appid),
-                   SteamAppId=str(appid))
-        subprocess.Popen([str(proton), "run", str(exe)], cwd=exe.parent, env=env,
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-        return {"ok": True, "msg": "Panel started. Switch to Desktop Mode to see it."}

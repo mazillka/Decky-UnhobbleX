@@ -305,7 +305,8 @@ def test_check_update_survives_offline(env, monkeypatch):
     def boom(url, timeout=0, context=None):
         raise OSError("offline")
     monkeypatch.setattr(env.main.urllib.request, "urlopen", boom)
-    assert run(env.p.check_update()) == {"ok": True} and "tag" not in env.main._LATEST
+    r = run(env.p.check_update())
+    assert r["ok"] is False and "GitHub" in r["msg"] and "tag" not in env.main._LATEST
 
 
 def test_disable_without_saved_original_explains_itself(env):
@@ -316,12 +317,23 @@ def test_disable_without_saved_original_explains_itself(env):
     assert env.main._is_ours(env.bl2 / "PhysXLoader.dll")  # nothing was half-removed
 
 
-def test_proton_follows_the_version_the_prefix_was_made_with(env):
-    lib = env.tmp / ".local/share/Steam"
-    for n in ("Proton 9.0", "Proton 10.0", "Proton 11.0"):
-        (lib / "steamapps/common" / n).mkdir(parents=True)
-        (lib / "steamapps/common" / n / "proton").write_text("")
-    pre = lib / "steamapps/compatdata/49520"
-    pre.mkdir(parents=True)
-    (pre / "version").write_text("10.0-200")
-    assert env.main._proton(49520).parent.name == "Proton 10.0"
+def test_diagnostics_lists_versions_and_games(env):
+    r = run(env.p.diagnostics())
+    assert r["ok"] and "Borderlands 2 (49520): off" in r["msg"] and "UnhobbleX 9.9.9" in r["msg"]
+
+
+def test_no_gain_note_reaches_the_panel(env):
+    assert game(env, 49520)["note"] == "Little or no gain in my tests"
+
+
+def test_download_progress_is_reported_and_cleared(env, monkeypatch):
+    seen = []
+    class R(io.BytesIO):
+        headers = {"Content-Length": "8"}
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self, n=-1):
+            seen.append(env.main._DL["pct"]); return super().read(4)
+    monkeypatch.setattr(env.main, "_open", lambda url, timeout=0: R(b"12345678"))
+    env.main._fetch("u", env.tmp / "out.bin")
+    assert (env.tmp / "out.bin").read_bytes() == b"12345678" and 50 in seen and env.main._DL["pct"] is None
