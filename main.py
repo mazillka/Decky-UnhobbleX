@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shutil
+import ssl
 import struct
 import subprocess
 import tempfile
@@ -150,9 +151,27 @@ def _crc_cached(path):
     return _CRC[k]
 
 
+def _ssl_context():
+    """Decky's bundled Python looks for CA certificates in a Debian path SteamOS lacks, so every fetch fails with
+    CERTIFICATE_VERIFY_FAILED. If the default context trusts nobody, load SteamOS's bundle; verification stays on."""
+    ctx = ssl.create_default_context()
+    if not ctx.get_ca_certs():
+        for p in ("/etc/ssl/cert.pem", "/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt"):
+            try:
+                ctx.load_verify_locations(cafile=p)
+                break
+            except (OSError, ssl.SSLError):
+                pass
+    return ctx
+
+
+def _open(url, timeout=30):
+    return urllib.request.urlopen(url, timeout=timeout, context=_ssl_context())
+
+
 def _fetch(url, dest, timeout=60):
     """Download with a timeout (urlretrieve has none and can hang the backend thread)."""
-    with urllib.request.urlopen(url, timeout=timeout) as r, open(dest, "wb") as f:
+    with _open(url, timeout=timeout) as r, open(dest, "wb") as f:
         shutil.copyfileobj(r, f)
 
 
@@ -336,7 +355,7 @@ class Plugin:
         """Ask GitHub for the newest UnhobbleX release (the UI calls this once when it opens)."""
         try:
             def get():
-                with urllib.request.urlopen(RELEASES_API, timeout=15) as r:
+                with _open(RELEASES_API, timeout=15) as r:
                     return json.load(r)["tag_name"].lstrip("v")
             _LATEST["tag"] = await asyncio.to_thread(get)
         except Exception:
@@ -347,13 +366,13 @@ class Plugin:
         """Newest release of this plugin: {version, latest, url, hash} (Decky installs it after the user confirms)."""
         def get():
             mine = json.loads((Path(decky.DECKY_PLUGIN_DIR) / "package.json").read_text())["version"]
-            with urllib.request.urlopen(PLUGIN_API, timeout=15) as r:
+            with _open(PLUGIN_API, timeout=15) as r:
                 rel = json.load(r)
             assets = {a["name"]: a["browser_download_url"] for a in rel["assets"]}
             url = assets["decky-UnhobbleX.zip"]
             if not url.lower().startswith("https://github.com/mazillka/decky-unhobblex/"):
                 raise ValueError("unexpected URL")
-            with urllib.request.urlopen(assets["SHA256SUMS.txt"], timeout=15) as r:
+            with _open(assets["SHA256SUMS.txt"], timeout=15) as r:
                 sums = r.read().decode()
             h = next(l.split()[0] for l in sums.splitlines() if l.strip().endswith("decky-UnhobbleX.zip"))
             latest = rel["tag_name"].lstrip("v")
@@ -379,7 +398,7 @@ class Plugin:
 
     def _install_tool(self):
         try:
-            with urllib.request.urlopen(RELEASES_API, timeout=30) as r:
+            with _open(RELEASES_API, timeout=30) as r:
                 rel = json.load(r)
             assets = {a["name"]: a["browser_download_url"] for a in rel["assets"]}
             win = next(n for n in assets if n.lower().endswith("-windows.zip"))
@@ -391,7 +410,7 @@ class Plugin:
             new.mkdir(parents=True)
             zp = new / "release.zip"
             _fetch(assets[win], zp)
-            with urllib.request.urlopen(assets["SHA256SUMS.txt"], timeout=30) as r:
+            with _open(assets["SHA256SUMS.txt"], timeout=30) as r:
                 sums = r.read().decode()
             want = next((l.split()[0].lower() for l in sums.splitlines() if l.strip().endswith(win)), None)
             if want != hashlib.sha256(zp.read_bytes()).hexdigest():

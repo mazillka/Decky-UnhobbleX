@@ -216,7 +216,7 @@ def fake_release(monkeypatch, main, zip_bytes, sums_hash, tag="v1.2.3"):
         {"name": "SHA256SUMS.txt", "browser_download_url": "https://github.com/villevu/UnhobbleX/s.txt"}]}
     sums = f"{sums_hash}  UnhobbleX-{tag}-windows.zip\n".encode()
 
-    def urlopen(url, timeout=0):
+    def urlopen(url, timeout=0, context=None):
         if "api.github" in url:
             return io.BytesIO(json.dumps(rel).encode())
         return io.BytesIO(zip_bytes if url.endswith(".zip") else sums)
@@ -261,7 +261,7 @@ def test_plugin_update_refuses_foreign_url(env, monkeypatch):
     rel = {"tag_name": "v9.0.0", "assets": [
         {"name": "decky-UnhobbleX.zip", "browser_download_url": "https://evil.example/x.zip"},
         {"name": "SHA256SUMS.txt", "browser_download_url": "https://evil.example/s"}]}
-    monkeypatch.setattr(env.main.urllib.request, "urlopen", lambda url, timeout=0: io.BytesIO(json.dumps(rel).encode()))
+    monkeypatch.setattr(env.main.urllib.request, "urlopen", lambda url, timeout=0, context=None: io.BytesIO(json.dumps(rel).encode()))
     assert run(env.p.plugin_update()) is None
 
 
@@ -294,7 +294,7 @@ def test_failed_download_keeps_the_old_install(env, monkeypatch):
     fake_release(monkeypatch, env.main, make_zip(), "0" * 64)
     assert run(env.p.install_tool())["ok"] is False
     assert env.main._tool_exe() and env.main._our_loader()  # the checksum failure did not touch the working copy
-    def boom(url, timeout=0):
+    def boom(url, timeout=0, context=None):
         raise OSError("network down")
     monkeypatch.setattr(env.main.urllib.request, "urlopen", boom)
     assert run(env.p.install_tool())["ok"] is False
@@ -302,7 +302,7 @@ def test_failed_download_keeps_the_old_install(env, monkeypatch):
 
 
 def test_check_update_survives_offline(env, monkeypatch):
-    def boom(url, timeout=0):
+    def boom(url, timeout=0, context=None):
         raise OSError("offline")
     monkeypatch.setattr(env.main.urllib.request, "urlopen", boom)
     assert run(env.p.check_update()) == {"ok": True} and "tag" not in env.main._LATEST
