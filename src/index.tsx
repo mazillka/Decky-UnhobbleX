@@ -5,13 +5,14 @@ import { FaCube } from "react-icons/fa";
 
 type Res = { ok: boolean; msg: string };
 type Game = {
-  appid: number; name: string; state: "enabled" | "off" | "unsupported" | "broken" | "panel";
-  detail: string; native: boolean; hint: string; running: boolean; live?: boolean; plus?: boolean; plus_on?: boolean; threads: number; level: number | null;
+  appid: number; name: string; state: "enabled" | "off" | "unsupported" | "broken";
+  detail: string; native: boolean; hint: string; note?: string; running: boolean; live?: boolean; plus?: boolean; plus_on?: boolean; threads: number; level: number | null;
 };
 
-const scan = callable<[], { games: Game[]; cpus: number; tool: boolean; update: boolean; latest: string; version: string }>("scan");
+const scan = callable<[], { games: Game[]; cpus: number; tool: boolean; update: boolean; latest: string; version: string; download: number | null }>("scan");
 const installTool = callable<[], Res>("install_tool");
 const checkUpdate = callable<[], Res>("check_update");
+const diagnostics = callable<[], Res>("diagnostics");
 type PluginUpd = { version: string; latest: string; url: string; hash: string } | null;
 const pluginUpdate = callable<[], PluginUpd>("plugin_update");
 const setThreads = callable<[number, number], Res>("set_threads");
@@ -20,6 +21,16 @@ const setLevel = callable<[number, number], Res>("set_level");
 const LEVELS = ["Off", "Low", "Medium", "High"];
 const enable = callable<[number, number], Res>("enable");
 const disable = callable<[number], Res>("disable");
+
+function copyText(t: string) {
+  const a = document.createElement("textarea");
+  a.value = t;
+  document.body.appendChild(a);
+  a.select();
+  const ok = document.execCommand("copy");
+  a.remove();
+  return ok;
+}
 
 const toast = (r: Res) => toaster.toast({ title: "UnhobbleX", body: r.msg });
 
@@ -75,17 +86,24 @@ function Advanced({ g, cpus, locked }: { g: Game; cpus: number; locked: boolean 
 
 function Content() {
   const [games, setGames] = useState<Game[] | null>(null);
-  const [tool, setTool] = useState({ cpus: 8, tool: true, update: false, latest: "", version: "" });
+  const [tool, setTool] = useState({ cpus: 8, tool: true, update: false, latest: "", version: "", download: null as number | null });
+  const [offline, setOffline] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pu, setPu] = useState<PluginUpd>(null);
   const refresh = useCallback(() => { scan().then((s) => { setGames(s.games); setTool(s); }).catch(() => {}); }, []);
   useEffect(() => {
     refresh();
-    checkUpdate().then(refresh).catch(() => {});
+    checkUpdate().then((r) => { setOffline(!r.ok); refresh(); }).catch(() => {});
     pluginUpdate().then(setPu).catch(() => {});
     const t = window.setInterval(refresh, 5000);
     return () => window.clearInterval(t);
   }, [refresh]);
+
+  useEffect(() => {  // progress while a download runs
+    if (!busy) return;
+    const t = window.setInterval(refresh, 1000);
+    return () => window.clearInterval(t);
+  }, [busy, refresh]);
 
   const run = async (p: Promise<Res>) => {
     setBusy(true);
@@ -123,8 +141,13 @@ function Content() {
           </PanelSectionRow>
         </PanelSection>
       )}
-      {(!tool.tool || tool.update) && (
+      {(!tool.tool || tool.update || offline) && (
         <PanelSection title="UnhobbleX">
+          {offline && (
+            <PanelSectionRow>
+              <Field label="Can't reach GitHub" description="Updates can't be checked. Check the connection" />
+            </PanelSectionRow>
+          )}
           <PanelSectionRow>
             <ButtonItem
               layout="below"
@@ -132,7 +155,7 @@ function Content() {
               description={tool.tool ? `${tool.version} -> ${tool.latest}` : "Official release, checksum verified"}
               onClick={() => run(installTool())}
             >
-              {busy ? "Working..." : tool.tool ? "Update UnhobbleX" : "Install UnhobbleX"}
+              {busy ? (tool.download != null ? `Downloading ${tool.download}%` : "Working...") : tool.tool ? "Update UnhobbleX" : "Install UnhobbleX"}
             </ButtonItem>
           </PanelSectionRow>
         </PanelSection>
@@ -149,6 +172,7 @@ function Content() {
                     : busy ? "Working..."
                     : !tool.tool ? "Install UnhobbleX first"
                     : g.state === "enabled" ? (g.hint || "On")
+                    : g.note ? `Off. ${g.note}`
                     : "Off"
                 }
                 checked={g.state === "enabled"}
@@ -168,6 +192,14 @@ function Content() {
       <PanelSection>
         <PanelSectionRow>
           <div style={{ fontSize: 12, opacity: 0.7 }}>Turn it on, then start the game. Thanks to villevu, author of UnhobbleX.</div>
+        </PanelSectionRow>
+        <PanelSectionRow>
+          <ButtonItem
+            layout="below"
+            onClick={() => diagnostics().then((r) => toast({ ok: r.ok, msg: copyText(r.msg) ? "Diagnostics copied, paste them into your bug report" : "Could not copy" }))}
+          >
+            Copy diagnostics
+          </ButtonItem>
         </PanelSectionRow>
       </PanelSection>
     </>

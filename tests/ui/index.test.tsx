@@ -190,3 +190,28 @@ describe("Advanced", () => {
     expect(screen.getByRole("slider", { name: "Physics threads" })).toBeTruthy();
   });
 });
+
+describe("offline, notes, progress, diagnostics", () => {
+  it("tells the user when GitHub can't be reached", async () => {
+    setup(scanOf([game()]), { check_update: vi.fn().mockResolvedValue({ ok: false, msg: "x" }) });
+    expect(await screen.findByText("Can't reach GitHub")).toBeTruthy();
+  });
+
+  it("shows a game's no-gain note next to the off switch", async () => {
+    setup(scanOf([game({ note: "Little or no gain in my tests" })]));
+    expect(await screen.findByText("Off. Little or no gain in my tests")).toBeTruthy();
+  });
+
+  it("shows download progress on the install button", async () => {
+    setup(scanOf([game()], { tool: false, download: 42 }), { install_tool: vi.fn(() => new Promise(() => {})) });
+    fireEvent.click(await screen.findByText("Install UnhobbleX"));
+    expect(await screen.findByText("Downloading 42%")).toBeTruthy();
+  });
+
+  it("copies diagnostics for a bug report", async () => {
+    (document as any).execCommand = vi.fn().mockReturnValue(true);
+    setup(scanOf([game()]), { diagnostics: vi.fn().mockResolvedValue({ ok: true, msg: "plugin 1" }) });
+    fireEvent.click(await screen.findByText("Copy diagnostics"));
+    await waitFor(() => expect(api.toast).toHaveBeenCalledWith({ title: "UnhobbleX", body: expect.stringContaining("copied") }));
+  });
+});
