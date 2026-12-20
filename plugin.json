@@ -7,7 +7,7 @@
     "tags": [
       "utility"
     ],
-    "description": "Multithreaded CPU PhysX for classic games (Borderlands 2, Metro, Mafia II, Batman: Arkham, Mirror's Edge). Unofficial wrapper for UnhobbleX by villevu.",
+    "description": "Multithreaded CPU PhysX for classic games (Borderlands 2, Metro, Mafia II, Batman: Arkham). Unofficial wrapper for UnhobbleX by villevu.",
     "image": "https://raw.githubusercontent.com/villevu/UnhobbleX/main/assets/branding/unhobblex.png"
   }
 }
