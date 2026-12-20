@@ -29,6 +29,7 @@ function Advanced({ g, cpus, locked }: { g: Game; cpus: number; locked: boolean 
   const [lv, setLv] = useState(g.level ?? 0);
   const [plus, setPlus_] = useState(!!g.plus_on);
   const timer = useRef<number>();
+  const lvTimer = useRef<number>();
   useEffect(() => setN(g.threads), [g.threads]);
   useEffect(() => setLv(g.level ?? 0), [g.level]);
   useEffect(() => setPlus_(!!g.plus_on), [g.plus_on]);
@@ -41,7 +42,11 @@ function Advanced({ g, cpus, locked }: { g: Game; cpus: number; locked: boolean 
           description="The game's own video setting"
           value={lv} min={0} max={3} step={1} notchCount={4} notchLabels={LEVELS.map((label, notchIndex) => ({ notchIndex, label, value: notchIndex }))}
           disabled={locked}
-          onChange={(v) => { setLv(v); setLevel(g.appid, v).then(toast); }}
+          onChange={(v) => {
+            setLv(v);
+            window.clearTimeout(lvTimer.current);
+            lvTimer.current = window.setTimeout(() => setLevel(g.appid, v).then(toast), 600);
+          }}
         />
       )}
       {open && g.plus && (
@@ -108,7 +113,10 @@ function Content() {
               layout="below"
               description={`${pu.version} -> ${pu.latest}`}
               // Decky's installer (same route DeckyHub uses): one confirm, then it reloads the plugin
-              onClick={() => ((window as any).DeckyBackend ?? (window as any).opener?.DeckyBackend)?.call("utilities/install_plugin", pu.url, "UnhobbleX", pu.latest, pu.hash, 2)}
+              onClick={() => {
+                ((window as any).DeckyBackend ?? (window as any).opener?.DeckyBackend)?.call("utilities/install_plugin", pu.url, "UnhobbleX", pu.latest, pu.hash, 2);
+                toast({ ok: true, msg: "Confirm the update in Decky's prompt" });
+              }}
             >
               Update plugin
             </ButtonItem>
