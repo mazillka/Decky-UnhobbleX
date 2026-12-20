@@ -24,6 +24,10 @@ Many 2010-era games (Borderlands 2, Metro, Mafia II) run PhysX on the CPU, and o
 
 ## Install
 
+**With DeckyHub (easiest):** open [DeckyHub](https://deckyhub.com) in Gaming Mode, find **UnhobbleX** (category Performance) and press install. Updates come from there too.
+
+**Or by URL:**
+
 1. In Decky open **Developer**, then **Install plugin from URL**.
 2. Paste `https://github.com/mazillka/Decky-UnhobbleX/releases/latest/download/decky-UnhobbleX.zip`.
 3. Open the plugin and press **Install UnhobbleX**.
