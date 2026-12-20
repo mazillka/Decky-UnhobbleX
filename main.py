@@ -53,7 +53,6 @@ GAMES = {
                 hint="In game: Options > Graphics > PhysX: Normal or High",
                 bundled=dict(path="../redist/PhysX_9.08.14_9.09.0814_SystemSoftware.exe", size=41212184,
                              msi=(6153046, 34131976), ver="2.8.1", core=(4543768, 0xAB09441A))),
-    17410: dict(name="Mirror's Edge (experimental)", sub="Binaries", exe="MirrorsEdge.exe"),
 }
 
 
@@ -137,6 +136,24 @@ def _our_loader():
 
 def _crc(path):
     return zlib.crc32(path.read_bytes()) & 0xFFFFFFFF
+
+
+_CRC = {}
+
+
+def _crc_cached(path):
+    """_crc for the game's own core: scan runs every few seconds and the file is several MB on an SD card."""
+    st = path.stat()
+    k = (str(path), st.st_size, st.st_mtime_ns)
+    if k not in _CRC:
+        _CRC[k] = _crc(path)
+    return _CRC[k]
+
+
+def _fetch(url, dest, timeout=60):
+    """Download with a timeout (urlretrieve has none and can hang the backend thread)."""
+    with urllib.request.urlopen(url, timeout=timeout) as r, open(dest, "wb") as f:
+        shutil.copyfileobj(r, f)
 
 
 def _is_ours(path):
@@ -252,7 +269,7 @@ def _status(appid, d):
     core = d / "PhysXCore.dll"
     if not core.exists():
         return "broken", "PhysXCore.dll is missing: verify the game files in Steam"
-    if core.stat().st_size != g["core"][0] or _crc(core) != g["core"][1]:
+    if core.stat().st_size != g["core"][0] or _crc_cached(core) != g["core"][1]:
         return "unsupported", "This game version has a PhysX build UnhobbleX doesn't know"
     for n in g.get("needs", []):
         if not (d / n).exists():
@@ -289,6 +306,9 @@ def _threads_of(d):
 
 class Plugin:
     async def scan(self):
+        return await asyncio.to_thread(self._scan)  # blocking file and /proc reads: keep them off Decky's event loop
+
+    def _scan(self):
         games = []
         for appid, g in GAMES.items():
             f = _find(appid)
@@ -341,7 +361,7 @@ class Plugin:
             if latest != mine:
                 # Decky's own download of a GitHub URL was seen to hang; it reads a local file:// ZIP fine and still checks the hash.
                 zp = HOME / ".local/share/decky-unhobblex-plugin-update.zip"
-                urllib.request.urlretrieve(url, zp)
+                _fetch(url, zp)
                 if hashlib.sha256(zp.read_bytes()).hexdigest() != h:
                     zp.unlink()
                     raise ValueError("checksum mismatch")
@@ -366,23 +386,27 @@ class Plugin:
             for n in (win, "SHA256SUMS.txt"):
                 if not assets[n].startswith("https://github.com/villevu/UnhobbleX/"):
                     return {"ok": False, "msg": "Unexpected download URL"}
-            shutil.rmtree(TOOL_DIR, ignore_errors=True)
-            TOOL_DIR.mkdir(parents=True)
-            zp = TOOL_DIR / "release.zip"
-            urllib.request.urlretrieve(assets[win], zp)
+            new = TOOL_DIR.with_name(TOOL_DIR.name + ".new")  # build beside the old copy: a failed download must not delete it
+            shutil.rmtree(new, ignore_errors=True)
+            new.mkdir(parents=True)
+            zp = new / "release.zip"
+            _fetch(assets[win], zp)
             with urllib.request.urlopen(assets["SHA256SUMS.txt"], timeout=30) as r:
                 sums = r.read().decode()
             want = next((l.split()[0].lower() for l in sums.splitlines() if l.strip().endswith(win)), None)
             if want != hashlib.sha256(zp.read_bytes()).hexdigest():
-                shutil.rmtree(TOOL_DIR, ignore_errors=True)
+                shutil.rmtree(new, ignore_errors=True)
                 return {"ok": False, "msg": "Checksum mismatch, download discarded"}
             with zipfile.ZipFile(zp) as z:
-                z.extractall(TOOL_DIR)  # zipfile strips absolute/.. members
+                z.extractall(new)  # zipfile strips absolute/.. members
             zp.unlink()
-            if not _tool_exe() or not _our_loader():
+            if not any(new.rglob(EXE)) or not any(new.rglob("loader/PhysXLoader.dll")):
+                shutil.rmtree(new, ignore_errors=True)
                 return {"ok": False, "msg": "Unexpected release layout"}
             tag = rel.get("tag_name", "").lstrip("v")
-            (TOOL_DIR / "version.txt").write_text(tag)
+            (new / "version.txt").write_text(tag)
+            shutil.rmtree(TOOL_DIR, ignore_errors=True)
+            os.replace(new, TOOL_DIR)
             _LATEST["tag"] = tag
             # games that already run UnhobbleX get the new loader too (threads stay as set)
             for appid in GAMES:
@@ -450,7 +474,7 @@ class Plugin:
                 elif added.exists():
                     loader.unlink()
                 else:
-                    return {"ok": False, "msg": "No backup of the original loader: verify game files in Steam"}
+                    return {"ok": False, "msg": "The saved original loader is gone: verify game files in Steam (that restores it), then switch this off again"}
             added.unlink(missing_ok=True)
             for n in EXTRA_FILES:
                 (d / n).unlink(missing_ok=True)

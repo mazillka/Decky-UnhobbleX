@@ -217,10 +217,11 @@ def fake_release(monkeypatch, main, zip_bytes, sums_hash, tag="v1.2.3"):
     sums = f"{sums_hash}  UnhobbleX-{tag}-windows.zip\n".encode()
 
     def urlopen(url, timeout=0):
-        return io.BytesIO(json.dumps(rel).encode() if "api.github" in url else sums)
+        if "api.github" in url:
+            return io.BytesIO(json.dumps(rel).encode())
+        return io.BytesIO(zip_bytes if url.endswith(".zip") else sums)
 
     monkeypatch.setattr(main.urllib.request, "urlopen", urlopen)
-    monkeypatch.setattr(main.urllib.request, "urlretrieve", lambda url, path: Path(path).write_bytes(zip_bytes))
 
 
 def make_zip():
@@ -287,3 +288,40 @@ def test_default_threads_never_exceed_cpu_count(env, monkeypatch):
     monkeypatch.setattr(env.main.os, "cpu_count", lambda: 16)
     assert env.main._default_threads(env.main.GAMES[43160]) == 12
 
+
+
+def test_failed_download_keeps_the_old_install(env, monkeypatch):
+    fake_release(monkeypatch, env.main, make_zip(), "0" * 64)
+    assert run(env.p.install_tool())["ok"] is False
+    assert env.main._tool_exe() and env.main._our_loader()  # the checksum failure did not touch the working copy
+    def boom(url, timeout=0):
+        raise OSError("network down")
+    monkeypatch.setattr(env.main.urllib.request, "urlopen", boom)
+    assert run(env.p.install_tool())["ok"] is False
+    assert env.main._tool_exe() and env.main._our_loader()
+
+
+def test_check_update_survives_offline(env, monkeypatch):
+    def boom(url, timeout=0):
+        raise OSError("offline")
+    monkeypatch.setattr(env.main.urllib.request, "urlopen", boom)
+    assert run(env.p.check_update()) == {"ok": True} and "tag" not in env.main._LATEST
+
+
+def test_disable_without_saved_original_explains_itself(env):
+    run(env.p.enable(49520, 4))
+    (env.bl2 / env.main.ORIG).unlink()
+    r = run(env.p.disable(49520))
+    assert r["ok"] is False and "verify game files" in r["msg"]
+    assert env.main._is_ours(env.bl2 / "PhysXLoader.dll")  # nothing was half-removed
+
+
+def test_proton_follows_the_version_the_prefix_was_made_with(env):
+    lib = env.tmp / ".local/share/Steam"
+    for n in ("Proton 9.0", "Proton 10.0", "Proton 11.0"):
+        (lib / "steamapps/common" / n).mkdir(parents=True)
+        (lib / "steamapps/common" / n / "proton").write_text("")
+    pre = lib / "steamapps/compatdata/49520"
+    pre.mkdir(parents=True)
+    (pre / "version").write_text("10.0-200")
+    assert env.main._proton(49520).parent.name == "Proton 10.0"
