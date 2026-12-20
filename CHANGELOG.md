@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.1
+
+### 🛠 Fixed
+- **Updates and downloads work on the Deck again.** Decky's Python could not verify GitHub's certificate, so "Install UnhobbleX" and update checks failed. Verification is still on.
+- A failed or interrupted UnhobbleX download no longer deletes the working copy.
+- The panel no longer stalls Decky while it is open.
+
+### ✨ New
+- Shows "Can't reach GitHub" when updates can't be checked, and download progress on the install button.
+- Games with no measured gain (Borderlands 2, Mafia II) say so next to the switch.
+- **Copy diagnostics** button for bug reports.
+- Removed Mirror's Edge from the supported list: the plugin never supported it.
+
 ## 0.4.0
 
 - New **UnhobbleX+** switch in Advanced for Metro: Last Light (extra savings). Applies at the next game start. Benchmarked: about +4% average FPS in the Last Light benchmark.
