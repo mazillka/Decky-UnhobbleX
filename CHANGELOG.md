@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### 🛠 Fixed
+- A running game's live thread block is recognised by its memory mapping, the same check UnhobbleX's own Linux panel uses, instead of a heartbeat.
+
+### 📊 Benchmarks
+- Borderlands 2's built-in benchmark on a Deck: +52% average FPS with the game's default Framerate setting, +66% to +71% with it Capped 120 or Unlimited (loader from UnhobbleX PR #3). See docs/BENCHMARKS.md.
+
 ## 0.4.1
 
 ### 🛠 Fixed

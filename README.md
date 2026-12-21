@@ -44,7 +44,7 @@ The plugin never touches launch options, so it does not clash with frame-generat
 
 | Game | Status |
 | --- | --- |
-| Borderlands 2 | Tested on a Deck; no FPS gain in the scene I tested (it already ran at 60) |
+| Borderlands 2 | Tested on a Deck; **+52% to +71% average FPS** in its built-in benchmark (loader from PR #3), none in a quiet fight I scripted |
 | Metro 2033 | Tested on a Deck (plugin unpacks the game's own PhysX) |
 | Metro: Last Light | Tested on a Deck |
 | Mafia II | Loader runs; no FPS gain in the scene I tested (it already ran at 60) |
