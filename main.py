@@ -35,7 +35,7 @@ EXTRA_FILES = ["physx_par.txt", "par_enhanced.txt", "physx_processor.txt", "phys
 GAMES = {
     49520: dict(name="Borderlands 2", sub="Binaries/Win32", exe="Borderlands2.exe", core=(4318208, 0x986310DD),
                 ini="Documents/My Games/Borderlands 2/WillowGame/Config/WillowEngine.ini",  # PhysXLevel 0 off .. 3 high
-                hint="In game: Video > PhysX Effects: Medium or High", note="Little or no gain in my tests"),
+                hint="In game: Video > PhysX Effects: Medium or High", note="Gain depends on the scene (see Benchmarks)"),
     43160: dict(name="Metro: Last Light", sub="", exe="MetroLL.exe", core=(3421504, 0x31808860), threads=12,
                 needs=["cudart32_41_22.dll"], hint="Original game only (not Redux)", plus=True),
     200260: dict(name="Batman: Arkham City GOTY", sub="Binaries/Win32", exe="BatmanAC.exe", core=(3569000, 0x0048B81F),

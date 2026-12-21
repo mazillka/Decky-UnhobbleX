@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.4.2
+> A running game is detected more reliably, and the Borderlands 2 note is now accurate.
 
 ### 🛠 Fixed
+- Borderlands 2 no longer says "little or no gain": the gain depends on the scene (big in its built-in benchmark, none in a quiet fight).
 - A running game's live thread block is recognised by its memory mapping, the same check UnhobbleX's own Linux panel uses, instead of a heartbeat.
 
 ### 📊 Benchmarks
