@@ -1,7 +1,7 @@
 import { callable, definePlugin, toaster } from "@decky/api";
 import { ButtonItem, Field, PanelSection, PanelSectionRow, SliderField, ToggleField, staticClasses } from "@decky/ui";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { FaCube } from "react-icons/fa";
+import { FaChevronUp, FaCog, FaCube } from "react-icons/fa";
 
 type Res = { ok: boolean; msg: string };
 type Game = {
@@ -32,6 +32,7 @@ function copyText(t: string) {
   return ok;
 }
 
+const usable = (g: Game) => g.state === "enabled" || g.state === "off";
 const toast = (r: Res) => toaster.toast({ title: "UnhobbleX", body: r.msg });
 
 function Advanced({ g, cpus, locked }: { g: Game; cpus: number; locked: boolean }) {
@@ -46,7 +47,9 @@ function Advanced({ g, cpus, locked }: { g: Game; cpus: number; locked: boolean 
   useEffect(() => setPlus_(!!g.plus_on), [g.plus_on]);
   return (
     <>
-      <ButtonItem layout="below" onClick={() => setOpen(!open)}>{open ? "Hide advanced" : "Advanced"}</ButtonItem>
+      <ButtonItem layout="below" onClick={() => setOpen(!open)}>
+        {open ? <FaChevronUp title="Hide advanced" /> : <FaCog title="Advanced" />}
+      </ButtonItem>
       {open && g.level !== null && (
         <SliderField
           label="PhysX effects"
@@ -90,7 +93,11 @@ function Content() {
   const [offline, setOffline] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pu, setPu] = useState<PluginUpd>(null);
-  const refresh = useCallback(() => { scan().then((s) => { setGames(s.games); setTool(s); }).catch(() => {}); }, []);
+  const [failed, setFailed] = useState(false);
+  const [showNA, setShowNA] = useState(false);
+  const refresh = useCallback(() => {
+    scan().then((s) => { setGames(s.games); setTool(s); setFailed(false); }).catch(() => setFailed(true));
+  }, []);
   useEffect(() => {
     refresh();
     checkUpdate().then((r) => { setOffline(!r.ok); refresh(); }).catch(() => {});
@@ -112,7 +119,15 @@ function Content() {
     refresh();
   };
 
-  if (!games) return <PanelSection><PanelSectionRow>Loading...</PanelSectionRow></PanelSection>;
+  if (!games) {
+    return (
+      <PanelSection>
+        <PanelSectionRow>
+          {failed ? <ButtonItem layout="below" description="The plugin backend did not answer" onClick={refresh}>Retry</ButtonItem> : "Loading..."}
+        </PanelSectionRow>
+      </PanelSection>
+    );
+  }
   if (!games.length) {
     return (
       <PanelSection title="UnhobbleX">
@@ -161,37 +176,46 @@ function Content() {
         </PanelSection>
       )}
       <PanelSection title="Faster PhysX">
-        {games.map((g) => (
+        {games.filter(usable).map((g) => (
           <Fragment key={g.appid}>
           <PanelSectionRow>
-            {g.state === "enabled" || g.state === "off" ? (
-              <ToggleField
-                label={g.name}
-                description={
-                  g.running ? "Close the game first"
-                    : busy ? "Working..."
-                    : !tool.tool ? "Install UnhobbleX first"
-                    : g.state === "enabled" ? (g.hint || "On")
-                    : g.note ? `Off. ${g.note}`
-                    : "Off"
-                }
-                checked={g.state === "enabled"}
-                disabled={busy || g.running || !tool.tool}
-                onChange={(on) => run(on ? enable(g.appid, 0) : disable(g.appid))}
-              />
-            ) : (
-              <Field label={g.name} description={g.detail} />
-            )}
+            <ToggleField
+              label={g.name}
+              description={
+                g.running ? "Close the game first"
+                  : busy ? "Working..."
+                  : !tool.tool ? "Install UnhobbleX first"
+                  : g.state === "enabled" ? <><span style={{ color: "#5ec269" }}>● On</span>{g.hint ? ` · ${g.hint}` : ""}</>
+                  : g.note ? `Off. ${g.note}`
+                  : "Off"
+              }
+              checked={g.state === "enabled"}
+              disabled={busy || g.running || !tool.tool}
+              onChange={(on) => run(on ? enable(g.appid, 0) : disable(g.appid))}
+            />
           </PanelSectionRow>
           {g.state === "enabled" && (
             <PanelSectionRow><Advanced g={g} cpus={tool.cpus} locked={busy || g.running} /></PanelSectionRow>
           )}
           </Fragment>
         ))}
+        {games.some((g) => !usable(g)) && (
+          <PanelSectionRow>
+            <ButtonItem layout="below" onClick={() => setShowNA(!showNA)}>
+              {showNA ? "Hide unavailable" : `Unavailable (${games.filter((g) => !usable(g)).length})`}
+            </ButtonItem>
+          </PanelSectionRow>
+        )}
+        {showNA && games.filter((g) => !usable(g)).map((g) => (
+          <PanelSectionRow key={g.appid}><Field label={g.name} description={g.detail} /></PanelSectionRow>
+        ))}
       </PanelSection>
       <PanelSection>
         <PanelSectionRow>
-          <div style={{ fontSize: 12, opacity: 0.7 }}>Turn it on, then start the game. Thanks to villevu, author of UnhobbleX.</div>
+          <div style={{ fontSize: 12, opacity: 0.7 }}>
+            Turn it on, then start the game. Thanks to villevu, author of UnhobbleX.
+            {(pu || tool.tool) && <div>{[pu && `Plugin ${pu.version}`, tool.tool && `UnhobbleX ${tool.version}`].filter(Boolean).join(" · ")}</div>}
+          </div>
         </PanelSectionRow>
         <PanelSectionRow>
           <ButtonItem

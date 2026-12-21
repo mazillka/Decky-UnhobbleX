@@ -61,7 +61,7 @@ describe("game list", () => {
     setup(scanOf([game({ appid: 1, name: "Game A" }), game({ appid: 2, name: "Game B", state: "enabled", hint: "In game: do X" })]));
     expect(((await screen.findByRole("switch", { name: "Game A" })) as HTMLInputElement).checked).toBe(false);
     expect((screen.getByRole("switch", { name: "Game B" }) as HTMLInputElement).checked).toBe(true);
-    expect(screen.getByText("In game: do X")).toBeTruthy();
+    expect(screen.getByText(/In game: do X/)).toBeTruthy();
   });
 
   it("says so when no supported game is installed", async () => {
@@ -213,5 +213,29 @@ describe("offline, notes, progress, diagnostics", () => {
     setup(scanOf([game()]), { diagnostics: vi.fn().mockResolvedValue({ ok: true, msg: "plugin 1" }) });
     fireEvent.click(await screen.findByText("Copy diagnostics"));
     await waitFor(() => expect(api.toast).toHaveBeenCalledWith({ title: "UnhobbleX", body: expect.stringContaining("copied") }));
+  });
+});
+
+describe("panel states", () => {
+  it("offers Retry when the backend does not answer, instead of loading forever", async () => {
+    setup(scanOf([game()]), { check_update: vi.fn().mockRejectedValue(new Error("down")), scan: vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue(scanOf([game()])) });
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("switch", { name: "Game A" })).toBeTruthy();
+  });
+
+  it("shows the plugin and UnhobbleX versions", async () => {
+    setup(scanOf([game()], { version: "v9" }), { plugin_update: vi.fn().mockResolvedValue({ version: "0.4.2", latest: "0.4.2", url: "", hash: "" }) });
+    expect(await screen.findByText("Plugin 0.4.2 · UnhobbleX v9")).toBeTruthy();
+  });
+});
+
+describe("unavailable games", () => {
+  it("collapses games the plugin cannot enable behind one row", async () => {
+    setup(scanOf([game({ appid: 1, name: "Good" }), game({ appid: 2, name: "Wrong version", state: "unsupported", detail: "Unknown game version" })]));
+    await screen.findByRole("switch", { name: "Good" });
+    expect(screen.queryByText("Wrong version")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Unavailable (1)" }));
+    expect(screen.getByText("Wrong version")).toBeTruthy();
+    expect(screen.getByText("Unknown game version")).toBeTruthy();
   });
 });
