@@ -318,7 +318,7 @@ def test_diagnostics_lists_versions_and_games(env):
 
 
 def test_no_gain_note_reaches_the_panel(env):
-    assert game(env, 49520)["note"] == "Gain depends on the scene (see Benchmarks)"
+    assert game(env, 49520)["note"] == "Gain depends on the scene"
 
 
 def test_download_progress_is_reported_and_cleared(env, monkeypatch):
