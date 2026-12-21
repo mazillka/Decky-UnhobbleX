@@ -230,10 +230,15 @@ def _live_block():
     return None
 
 
-def _running(exe):
+def _running(appid):
+    """Is this game's exe running? Mafia II and its demo share `mafia2.exe`, so match the last folders too."""
+    f = _find(appid)
+    exe = GAMES[appid]["exe"]
+    tail = "/".join([*f[0].parts[-2:], exe]) if f else exe
+    tail = tail.lower().replace("\\", "/").encode()
     for p in Path("/proc").glob("[0-9]*/cmdline"):
         try:
-            if exe.lower().encode() in p.read_bytes().lower():
+            if tail in p.read_bytes().lower().replace(b"\\", b"/"):
                 return True
         except OSError:
             pass
@@ -357,7 +362,7 @@ class Plugin:
                 continue
             d = f[0]
             state, detail = _status(appid, d)
-            running = _running(g["exe"])
+            running = _running(appid)
             games.append({
                 "appid": appid, "name": g["name"], "state": state, "detail": detail,
                 "native": _native(g), "hint": g.get("hint", ""), "note": g.get("note", ""),
@@ -481,7 +486,7 @@ class Plugin:
             # games that already run UnhobbleX get the new loader too (threads stay as set)
             for appid in GAMES:
                 f = _find(appid)
-                if f and (f[0] / "PhysXLoader.dll").exists() and _is_ours(f[0] / "PhysXLoader.dll") and not _running(GAMES[appid]["exe"]):
+                if f and (f[0] / "PhysXLoader.dll").exists() and _is_ours(f[0] / "PhysXLoader.dll") and not _running(appid):
                     shutil.copyfile(_our_loader(), f[0] / "PhysXLoader.dll")
             return {"ok": True, "msg": f"UnhobbleX {tag} installed (checksum verified)"}
         except Exception as e:
@@ -497,7 +502,7 @@ class Plugin:
         state, detail = _status(appid, d)
         if state not in ("off", "enabled"):
             return {"ok": False, "msg": detail}
-        if _running(g["exe"]):
+        if _running(appid):
             return {"ok": False, "msg": "Close the game first"}
         if not _our_loader():
             r = await self.install_tool()
@@ -534,7 +539,7 @@ class Plugin:
         if not g or not f:
             return {"ok": False, "msg": "Game not found"}
         d = f[0]
-        if _running(g["exe"]):
+        if _running(appid):
             return {"ok": False, "msg": "Close the game first"}
         loader, orig, added = d / "PhysXLoader.dll", d / ORIG, d / ADDED
         try:
@@ -563,7 +568,7 @@ class Plugin:
             return {"ok": False, "msg": "Enable UnhobbleX first"}
         n = max(1, min(32, int(threads)))
         (d / "physx_par.txt").write_text(str(n))
-        blk = _live_block() if _running(GAMES[appid]["exe"]) else None
+        blk = _live_block() if _running(appid) else None
         if blk:
             try:
                 with open(blk, "r+b") as f:
@@ -592,7 +597,7 @@ class Plugin:
         g, ini = GAMES.get(appid), _ini(appid) if appid in GAMES else None
         if not ini:
             return {"ok": False, "msg": "Start the game once so it writes its settings"}
-        if _running(g["exe"]):
+        if _running(appid):
             return {"ok": False, "msg": "Close the game first"}
         try:
             text = ini.read_bytes().decode("utf-8", "surrogateescape")

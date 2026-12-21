@@ -404,3 +404,20 @@ def test_leaving_the_pre_release_channel_never_offers_a_downgrade(env, monkeypat
                         lambda url, timeout=0, context=None: io.BytesIO(sums.encode() if url.endswith(".txt") else json.dumps(rel).encode()))
     r = run(env.p.plugin_update())
     assert r["version"] == mine and r["latest"] == mine
+
+
+def test_demo_and_full_game_sharing_an_exe_are_told_apart(env, monkeypatch, tmp_path):
+    env.install(50130, "Mafia II", "pc")
+    env.install(50280, "Mafia II Demo", "pc")
+
+    def fake_proc(cmd):
+        d = tmp_path / "proc/1"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "cmdline").write_bytes(cmd)
+        monkeypatch.setattr(env.main, "Path", lambda p: tmp_path / "proc" if p == "/proc" else Path(p))
+    fake_proc(b"Z:\\run\\media\\deck\\steamapps\\common\\Mafia II Demo\\pc\\mafia2.exe\0")
+    assert env.main._running(50280) is True
+    assert env.main._running(50130) is False
+    fake_proc(b"/home/deck/steamapps/common/Mafia II/pc/mafia2.exe\0")
+    assert env.main._running(50130) is True
+    assert env.main._running(50280) is False
