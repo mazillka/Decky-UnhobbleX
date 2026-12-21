@@ -33,12 +33,14 @@ jobs:
           printf '\n---\nInstall: Decky, Developer, Install plugin from URL, then the zip link below. Checksums are in SHA256SUMS.txt.\n' >> notes.md
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
+          prerelease: ${{ contains(github.ref_name, '-') }}  # v0.5.0-rc1 is a pre-release
           body_path: notes.md
           files: |
             out/decky-UnhobbleX.zip
             out/SHA256SUMS.txt
   deckyhub:
     needs: release
+    if: ${{ !contains(github.ref_name, '-') }}  # the registry lists stable releases only
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
