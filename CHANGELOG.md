@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.5
+> Mafia II and its demo are told apart, and the docs list every benchmark.
+
+### 🛠 Fixed
+- Mafia II and Mafia II Public Demo share `mafia2.exe`; running one no longer makes the plugin think the other is running.
+
 ## 0.4.4
 > A pre-release channel for the plugin, a smaller Advanced button, and a round of robustness fixes.
 
