@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.4
+> A pre-release channel for the plugin, a smaller Advanced button, and a round of robustness fixes.
+
+### ✨ New
+- The Advanced cog is a small button right under each game's switch instead of a full-width bar.
+- **Pre-releases.** A new switch at the bottom of the panel, "Include pre-releases" (off by default), lets the plugin's own update pick the newest pre-release such as `0.5.0-rc1`. UnhobbleX itself always stays on its stable release. A pre-release never counts as newer than its final release, and leaving the channel never offers a downgrade.
+
+### 🛠 Fixed
+- If the plugin backend stops answering after the panel loaded, a **Retry** button says the list may be out of date (it used to stay silent).
+- "Install UnhobbleX" now says "Unexpected release layout" when a release has no Windows archive, instead of an empty message.
+- Changing physics threads right as the game closes no longer shows a raw error.
+- Updating UnhobbleX keeps the old copy until the new one is in place.
+- The plugin's own update download is atomic and is reused instead of fetched again each time the panel opens.
+- The panel no longer scans every process when no game is running with the live-threads loader.
+- A game with a missing file ("verify the game files") stays in the list with its reason instead of hiding under Unavailable.
+
 ## 0.4.3
 > A tidier panel: clearer on/off, versions, a Retry button, and a cog icon for Advanced.
 
