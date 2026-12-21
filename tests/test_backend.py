@@ -332,3 +332,75 @@ def test_download_progress_is_reported_and_cleared(env, monkeypatch):
     monkeypatch.setattr(env.main, "_open", lambda url, timeout=0: R(b"12345678"))
     env.main._fetch("u", env.tmp / "out.bin")
     assert (env.tmp / "out.bin").read_bytes() == b"12345678" and 50 in seen and env.main._DL["pct"] is None
+
+
+def test_release_without_a_windows_zip_says_so(env, monkeypatch):
+    rel = {"tag_name": "v2", "assets": [{"name": "SHA256SUMS.txt", "browser_download_url": "https://github.com/villevu/UnhobbleX/s.txt"}]}
+    monkeypatch.setattr(env.main.urllib.request, "urlopen", lambda url, timeout=0, context=None: io.BytesIO(json.dumps(rel).encode()))
+    r = run(env.p.install_tool())
+    assert r["ok"] is False and r["msg"] == "Unexpected release layout"
+
+
+def test_update_swaps_the_tool_and_leaves_no_old_copy(env, monkeypatch):
+    z = make_zip()
+    fake_release(monkeypatch, env.main, z, hashlib.sha256(z).hexdigest())
+    assert run(env.p.install_tool())["ok"]
+    assert not env.main.TOOL_DIR.with_name(env.main.TOOL_DIR.name + ".old").exists()
+    assert env.main._tool_exe()
+
+
+def test_live_thread_write_survives_a_block_that_just_vanished(env, monkeypatch):
+    run(env.p.enable(49520, 0))
+    monkeypatch.setattr(env.main, "_running", lambda exe: True)
+    monkeypatch.setattr(env.main, "_live_block", lambda: env.tmp / "gone")
+    assert "next game start" in run(env.p.set_threads(49520, 5))["msg"]
+
+
+def test_no_control_block_means_no_sweep_of_every_process(env, monkeypatch):
+    monkeypatch.setattr(env.main, "CTL_DIR", env.tmp / "empty-shm")
+    monkeypatch.setattr(env.main, "_mapped", lambda: (_ for _ in ()).throw(AssertionError("swept /proc")))
+    assert env.main._live_block() is None
+
+
+# ---- pre-releases ----------------------------------------------------------------------------------
+@pytest.mark.parametrize("a,b,newer", [("0.5.0", "0.4.3", True), ("0.5.0-rc1", "0.5.0", False), ("0.5.0", "0.5.0-rc1", True),
+                                        ("0.5.0-rc2", "0.5.0-rc1", True), ("0.4.3", "0.5.0-rc1", False), ("0.4.3", "0.4.3", False)])
+def test_version_order_puts_a_pre_release_below_its_release(env, a, b, newer):
+    assert env.main._newer(a, b) is newer
+
+
+def release_list(monkeypatch, main, rels):
+    seen = []
+
+    def urlopen(url, timeout=0, context=None):
+        seen.append(url)
+        return io.BytesIO(json.dumps(rels if "per_page" in url else rels[1]).encode())
+    monkeypatch.setattr(main.urllib.request, "urlopen", urlopen)
+    return seen
+
+
+def test_pre_releases_are_ignored_until_switched_on(env, monkeypatch):
+    rels = [{"tag_name": "v2.0.0-rc1", "prerelease": True, "assets": []}, {"tag_name": "v1.9.0", "assets": []}]
+    seen = release_list(monkeypatch, env.main, rels)
+    (env.main.TOOL_DIR / "version.txt").write_text("1.0.0")
+    run(env.p.check_update())
+    assert env.main._LATEST["tag"] == "1.9.0" and seen[-1].endswith("/releases/latest")
+    assert run(env.p.scan())["prerelease"] is False
+    run(env.p.set_prerelease(True))
+    assert run(env.p.scan())["prerelease"] is True
+    run(env.p.check_update())  # UnhobbleX stays on the stable release even with the switch on
+    assert env.main._LATEST["tag"] == "1.9.0" and seen[-1].endswith("/releases/latest")
+    assert env.main._release(env.main.PLUGIN_API, env.main._prerelease())["tag_name"] == "v2.0.0-rc1"
+    assert "per_page" in seen[-1]
+
+
+def test_leaving_the_pre_release_channel_never_offers_a_downgrade(env, monkeypatch):
+    mine = json.loads((ROOT / "package.json").read_text())["version"]
+    sums = f"{'a' * 64}  decky-UnhobbleX.zip\n"
+    rel = {"tag_name": "v0.0.1", "assets": [
+        {"name": "decky-UnhobbleX.zip", "browser_download_url": "https://github.com/mazillka/Decky-UnhobbleX/releases/download/v0.0.1/decky-UnhobbleX.zip"},
+        {"name": "SHA256SUMS.txt", "browser_download_url": "https://github.com/mazillka/Decky-UnhobbleX/releases/download/v0.0.1/SHA256SUMS.txt"}]}
+    monkeypatch.setattr(env.main.urllib.request, "urlopen",
+                        lambda url, timeout=0, context=None: io.BytesIO(sums.encode() if url.endswith(".txt") else json.dumps(rel).encode()))
+    r = run(env.p.plugin_update())
+    assert r["version"] == mine and r["latest"] == mine

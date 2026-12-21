@@ -15,8 +15,8 @@ from pathlib import Path
 
 import decky
 
-PLUGIN_API = "https://api.github.com/repos/mazillka/Decky-UnhobbleX/releases/latest"
-RELEASES_API = "https://api.github.com/repos/villevu/UnhobbleX/releases/latest"
+PLUGIN_API = "https://api.github.com/repos/mazillka/Decky-UnhobbleX/releases"  # + /latest unless pre-releases are on
+RELEASES_API = "https://api.github.com/repos/villevu/UnhobbleX/releases"  # only ever asked for the stable /latest
 HOME = Path(decky.DECKY_USER_HOME)
 STEAM = HOME / ".local/share/Steam"
 # Outside the plugin dir so Decky updates don't wipe the download.
@@ -138,6 +138,39 @@ def _open(url, timeout=30):
     return urllib.request.urlopen(url, timeout=timeout, context=_ssl_context())
 
 
+SETTINGS = HOME / ".local/share/decky-unhobblex-settings.json"
+
+
+def _prerelease():
+    try:
+        return bool(json.loads(SETTINGS.read_text()).get("prerelease"))
+    except (OSError, ValueError):
+        return False
+
+
+def _release(api, pre=False):
+    """Newest release of a repo: GitHub's latest stable, or with pre=True the newest of any kind."""
+    with _open(api + ("?per_page=10" if pre else "/latest"), timeout=30) as r:
+        rel = json.load(r)
+    if isinstance(rel, list):
+        rel = next((x for x in rel if not x.get("draft")), None)
+        if rel is None:
+            raise ValueError("no release found")
+    return rel
+
+
+def _newer(a, b):
+    """Is version a newer than b? A pre-release (1.2.0-rc1) sorts below its release (1.2.0).
+    shortcut: pre-release names compare as text (rc10 < rc2), fine until a series passes rc9."""
+    def key(v):
+        num, _, pre = v.partition("-")
+        return tuple(int(x) for x in num.split(".")), (0, pre) if pre else (1, "")
+    try:
+        return key(a) > key(b)
+    except ValueError:
+        return a != b
+
+
 _DL = {"pct": None}  # progress of the running download, for the panel
 
 
@@ -183,8 +216,11 @@ def _mapped():
 
 def _live_block():
     """Path of a running game's control block (magic and version match, file still mapped), else None."""
+    blocks = list(CTL_DIR.glob("PhysXParCtl_*"))
+    if not blocks:  # the common case: skip the sweep of every process's maps
+        return None
     mapped = _mapped()
-    for p in CTL_DIR.glob("PhysXParCtl_*"):
+    for p in blocks:
         try:
             with open(p, "rb") as f:
                 if struct.unpack("<II", f.read(8)) == (CTL_MAGIC, CTL_VERSION) and str(p) in mapped:
@@ -333,27 +369,33 @@ class Plugin:
             })
         exe = _tool_exe()
         ver = _tool_version() if exe else ""
-        update = bool(exe and _LATEST.get("tag") and _LATEST["tag"] != ver)
+        update = bool(exe and _LATEST.get("tag") and _newer(_LATEST["tag"], ver))
         return {"games": games, "tool": exe is not None, "version": ver, "update": update,
-                "latest": _LATEST.get("tag", ""), "cpus": os.cpu_count() or 8, "download": _DL["pct"]}
+                "latest": _LATEST.get("tag", ""), "cpus": os.cpu_count() or 8, "download": _DL["pct"],
+                "prerelease": _prerelease()}
 
     async def check_update(self):
         """Ask GitHub for the newest UnhobbleX release (the UI calls this once when it opens)."""
         try:
             def get():
-                with _open(RELEASES_API, timeout=15) as r:
-                    return json.load(r)["tag_name"].lstrip("v")
+                return _release(RELEASES_API)["tag_name"].lstrip("v")
             _LATEST["tag"] = await asyncio.to_thread(get)
         except Exception:
             decky.logger.exception("check_update")
             return {"ok": False, "msg": "Can't reach GitHub, so updates can't be checked"}
         return {"ok": True, "msg": ""}
 
+    async def set_prerelease(self, on: bool):
+        """Opt in or out of pre-release builds of this plugin (UnhobbleX itself always stays on villevu's stable release)."""
+        SETTINGS.write_text(json.dumps({"prerelease": bool(on)}))
+        _LATEST.clear()
+        return {"ok": True, "msg": "Pre-releases " + ("included" if on else "left out")}
+
     async def diagnostics(self):
         """Plain text for bug reports: versions, every detected game's state, the tail of the plugin log."""
         s = await self.scan()
         mine = json.loads((Path(decky.DECKY_PLUGIN_DIR) / "package.json").read_text())["version"]
-        out = [f"plugin {mine}, UnhobbleX {s['version'] or 'not installed'}, latest {s['latest'] or '?'}, cpus {s['cpus']}"]
+        out = [f"plugin {mine}{' (pre-releases on)' if s['prerelease'] else ''}, UnhobbleX {s['version'] or 'not installed'}, latest {s['latest'] or '?'}, cpus {s['cpus']}"]
         out += [f"{g['name']} ({g['appid']}): {g['state']}, {g['threads']} threads, plus={g['plus_on']}, {g['detail']}" for g in s["games"]]
         log = getattr(decky, "DECKY_PLUGIN_LOG", None)
         try:
@@ -366,8 +408,7 @@ class Plugin:
         """Newest release of this plugin: {version, latest, url, hash} (Decky installs it after the user confirms)."""
         def get():
             mine = json.loads((Path(decky.DECKY_PLUGIN_DIR) / "package.json").read_text())["version"]
-            with _open(PLUGIN_API, timeout=15) as r:
-                rel = json.load(r)
+            rel = _release(PLUGIN_API, _prerelease())
             assets = {a["name"]: a["browser_download_url"] for a in rel["assets"]}
             url = assets["decky-UnhobbleX.zip"]
             if not url.lower().startswith("https://github.com/mazillka/decky-unhobblex/"):
@@ -376,14 +417,19 @@ class Plugin:
                 sums = r.read().decode()
             h = next(l.split()[0] for l in sums.splitlines() if l.strip().endswith("decky-UnhobbleX.zip"))
             latest = rel["tag_name"].lstrip("v")
+            if not _newer(latest, mine):  # never offer a downgrade, e.g. after leaving the pre-release channel
+                latest = mine
             out = {"version": mine, "latest": latest, "url": url, "hash": h}
             if latest != mine:
                 # Decky's own download of a GitHub URL was seen to hang; it reads a local file:// ZIP fine and still checks the hash.
                 zp = HOME / ".local/share/decky-unhobblex-plugin-update.zip"
-                _fetch(url, zp)
-                if hashlib.sha256(zp.read_bytes()).hexdigest() != h:
-                    zp.unlink()
-                    raise ValueError("checksum mismatch")
+                if not (zp.exists() and hashlib.sha256(zp.read_bytes()).hexdigest() == h):  # reuse an earlier good download
+                    part = zp.with_suffix(".part")
+                    _fetch(url, part)
+                    if hashlib.sha256(part.read_bytes()).hexdigest() != h:
+                        part.unlink()
+                        raise ValueError("checksum mismatch")
+                    os.replace(part, zp)
                 out["url"] = zp.as_uri()
             return out
         try:
@@ -398,10 +444,11 @@ class Plugin:
 
     def _install_tool(self):
         try:
-            with _open(RELEASES_API, timeout=30) as r:
-                rel = json.load(r)
+            rel = _release(RELEASES_API)
             assets = {a["name"]: a["browser_download_url"] for a in rel["assets"]}
-            win = next(n for n in assets if n.lower().endswith("-windows.zip"))
+            win = next((n for n in assets if n.lower().endswith("-windows.zip")), None)
+            if not win or "SHA256SUMS.txt" not in assets:
+                return {"ok": False, "msg": "Unexpected release layout"}
             for n in (win, "SHA256SUMS.txt"):
                 if not assets[n].startswith("https://github.com/villevu/UnhobbleX/"):
                     return {"ok": False, "msg": "Unexpected download URL"}
@@ -424,8 +471,12 @@ class Plugin:
                 return {"ok": False, "msg": "Unexpected release layout"}
             tag = rel.get("tag_name", "").lstrip("v")
             (new / "version.txt").write_text(tag)
-            shutil.rmtree(TOOL_DIR, ignore_errors=True)
+            old = TOOL_DIR.with_name(TOOL_DIR.name + ".old")
+            shutil.rmtree(old, ignore_errors=True)
+            if TOOL_DIR.exists():
+                os.replace(TOOL_DIR, old)
             os.replace(new, TOOL_DIR)
+            shutil.rmtree(old, ignore_errors=True)
             _LATEST["tag"] = tag
             # games that already run UnhobbleX get the new loader too (threads stay as set)
             for appid in GAMES:
@@ -514,10 +565,13 @@ class Plugin:
         (d / "physx_par.txt").write_text(str(n))
         blk = _live_block() if _running(GAMES[appid]["exe"]) else None
         if blk:
-            with open(blk, "r+b") as f:
-                f.seek(CTL_THREADS)
-                f.write(struct.pack("<I", n))
-            return {"ok": True, "msg": f"{n} physics threads (applied now)"}
+            try:
+                with open(blk, "r+b") as f:
+                    f.seek(CTL_THREADS)
+                    f.write(struct.pack("<I", n))
+                return {"ok": True, "msg": f"{n} physics threads (applied now)"}
+            except OSError:  # the game closed between the check and the write
+                pass
         return {"ok": True, "msg": f"{n} physics threads (applies at next game start)"}
 
     async def set_plus(self, appid: int, on: bool):

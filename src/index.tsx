@@ -1,5 +1,5 @@
 import { callable, definePlugin, toaster } from "@decky/api";
-import { ButtonItem, Field, PanelSection, PanelSectionRow, SliderField, ToggleField, staticClasses } from "@decky/ui";
+import { ButtonItem, DialogButton, Field, PanelSection, PanelSectionRow, SliderField, ToggleField, staticClasses } from "@decky/ui";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { FaChevronUp, FaCog, FaCube } from "react-icons/fa";
 
@@ -9,12 +9,13 @@ type Game = {
   detail: string; native: boolean; hint: string; note?: string; running: boolean; live?: boolean; plus?: boolean; plus_on?: boolean; threads: number; level: number | null;
 };
 
-const scan = callable<[], { games: Game[]; cpus: number; tool: boolean; update: boolean; latest: string; version: string; download: number | null }>("scan");
+const scan = callable<[], { games: Game[]; cpus: number; tool: boolean; update: boolean; latest: string; version: string; download: number | null; prerelease: boolean }>("scan");
 const installTool = callable<[], Res>("install_tool");
 const checkUpdate = callable<[], Res>("check_update");
 const diagnostics = callable<[], Res>("diagnostics");
 type PluginUpd = { version: string; latest: string; url: string; hash: string } | null;
 const pluginUpdate = callable<[], PluginUpd>("plugin_update");
+const setPrerelease = callable<[boolean], Res>("set_prerelease");
 const setThreads = callable<[number, number], Res>("set_threads");
 const setPlus = callable<[number, boolean], Res>("set_plus");
 const setLevel = callable<[number, number], Res>("set_level");
@@ -32,7 +33,7 @@ function copyText(t: string) {
   return ok;
 }
 
-const usable = (g: Game) => g.state === "enabled" || g.state === "off";
+const usable = (g: Game) => g.state !== "unsupported"; // "broken" stays visible: the user can fix it
 const toast = (r: Res) => toaster.toast({ title: "UnhobbleX", body: r.msg });
 
 function Advanced({ g, cpus, locked }: { g: Game; cpus: number; locked: boolean }) {
@@ -46,10 +47,15 @@ function Advanced({ g, cpus, locked }: { g: Game; cpus: number; locked: boolean 
   useEffect(() => setLv(g.level ?? 0), [g.level]);
   useEffect(() => setPlus_(!!g.plus_on), [g.plus_on]);
   return (
-    <>
-      <ButtonItem layout="below" onClick={() => setOpen(!open)}>
-        {open ? <FaChevronUp title="Hide advanced" /> : <FaCog title="Advanced" />}
-      </ButtonItem>
+    <div style={{ borderBottom: "1px solid rgba(255,255,255,0.1)", paddingBottom: 8 }}>
+      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+        <DialogButton
+          onClick={() => setOpen(!open)}
+          style={{ width: 44, minWidth: 0, height: 30, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }}
+        >
+          {open ? <FaChevronUp title="Hide advanced" /> : <FaCog title="Advanced" />}
+        </DialogButton>
+      </div>
       {open && g.level !== null && (
         <SliderField
           label="PhysX effects"
@@ -83,13 +89,13 @@ function Advanced({ g, cpus, locked }: { g: Game; cpus: number; locked: boolean 
           }}
         />
       )}
-    </>
+    </div>
   );
 }
 
 function Content() {
   const [games, setGames] = useState<Game[] | null>(null);
-  const [tool, setTool] = useState({ cpus: 8, tool: true, update: false, latest: "", version: "", download: null as number | null });
+  const [tool, setTool] = useState({ cpus: 8, tool: true, update: false, latest: "", version: "", download: null as number | null, prerelease: false });
   const [offline, setOffline] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pu, setPu] = useState<PluginUpd>(null);
@@ -176,10 +182,15 @@ function Content() {
         </PanelSection>
       )}
       <PanelSection title="Faster PhysX">
+        {failed && (
+          <PanelSectionRow>
+            <ButtonItem layout="below" description="The plugin backend did not answer, this list may be out of date" onClick={refresh}>Retry</ButtonItem>
+          </PanelSectionRow>
+        )}
         {games.filter(usable).map((g) => (
           <Fragment key={g.appid}>
           <PanelSectionRow>
-            <ToggleField
+            {g.state === "broken" ? <Field label={g.name} description={g.detail} /> : <ToggleField
               label={g.name}
               description={
                 g.running ? "Close the game first"
@@ -190,13 +201,12 @@ function Content() {
                   : "Off"
               }
               checked={g.state === "enabled"}
+              bottomSeparator={g.state === "enabled" ? "none" : "standard"}  // the cog sits right under the toggle
               disabled={busy || g.running || !tool.tool}
               onChange={(on) => run(on ? enable(g.appid, 0) : disable(g.appid))}
-            />
+            />}
+            {g.state === "enabled" && <Advanced g={g} cpus={tool.cpus} locked={busy || g.running} />}
           </PanelSectionRow>
-          {g.state === "enabled" && (
-            <PanelSectionRow><Advanced g={g} cpus={tool.cpus} locked={busy || g.running} /></PanelSectionRow>
-          )}
           </Fragment>
         ))}
         {games.some((g) => !usable(g)) && (
@@ -216,6 +226,19 @@ function Content() {
             Turn it on, then start the game. Thanks to villevu, author of UnhobbleX.
             {(pu || tool.tool) && <div>{[pu && `Plugin ${pu.version}`, tool.tool && `UnhobbleX ${tool.version}`].filter(Boolean).join(" · ")}</div>}
           </div>
+        </PanelSectionRow>
+        <PanelSectionRow>
+          <ToggleField
+            label="Include pre-releases"
+            description="Offer test builds of this plugin. They may be unstable"
+            checked={tool.prerelease}
+            onChange={(on) => setPrerelease(on).then((r) => {
+              toast(r);
+              checkUpdate().then((c) => setOffline(!c.ok)).catch(() => {});
+              pluginUpdate().then(setPu).catch(() => {});
+              refresh();
+            })}
+          />
         </PanelSectionRow>
         <PanelSectionRow>
           <ButtonItem

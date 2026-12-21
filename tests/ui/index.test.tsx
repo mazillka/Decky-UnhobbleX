@@ -21,6 +21,7 @@ vi.mock("@decky/ui", async () => {
     PanelSection: ({ title, children }: any) => h("section", null, title ? h("h2", null, title) : null, children),
     PanelSectionRow: ({ children }: any) => h("div", null, children),
     Field: ({ label, description }: any) => h("div", null, label, desc(description)),
+    DialogButton: ({ children, onClick }: any) => h("button", { onClick }, children),
     ButtonItem: ({ children, description, disabled, onClick }: any) =>
       h("div", null, h("button", { disabled, onClick }, children), desc(description)),
     ToggleField: ({ label, description, checked, disabled, onChange }: any) =>
@@ -237,5 +238,32 @@ describe("unavailable games", () => {
     fireEvent.click(screen.getByRole("button", { name: "Unavailable (1)" }));
     expect(screen.getByText("Wrong version")).toBeTruthy();
     expect(screen.getByText("Unknown game version")).toBeTruthy();
+  });
+});
+
+describe("stale and broken", () => {
+  it("says the list may be stale when the backend stops answering after it loaded", async () => {
+    setup(scanOf([game()]), { scan: vi.fn().mockResolvedValueOnce(scanOf([game()])).mockRejectedValue(new Error("down")) });
+    expect(await screen.findByRole("button", { name: "Retry" })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Game A" })).toBeTruthy();
+    expect(screen.getByText(/may be out of date/)).toBeTruthy();
+  });
+
+  it("keeps a broken game visible with its reason instead of folding it away", async () => {
+    setup(scanOf([game({ name: "Broken one", state: "broken", detail: "PhysXCore.dll is missing: verify the game files in Steam" })]));
+    expect(await screen.findByText("Broken one")).toBeTruthy();
+    expect(screen.getByText(/verify the game files/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Unavailable/ })).toBeNull();
+  });
+});
+
+describe("pre-releases", () => {
+  it("has a switch, off by default, that tells the backend and rechecks updates", async () => {
+    setup(scanOf([game()]), { set_prerelease: vi.fn().mockResolvedValue(ok) });
+    const sw = await screen.findByRole("switch", { name: "Include pre-releases" });
+    expect((sw as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(sw);
+    await waitFor(() => expect(api.fns.set_prerelease).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(api.fns.check_update.mock.calls.length).toBeGreaterThan(1));
   });
 });
