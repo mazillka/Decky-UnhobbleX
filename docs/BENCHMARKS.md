@@ -122,7 +122,7 @@ Both configs run at about 62 FPS with the CPU mostly idle, so **this scene is no
 
 Limits of this result, plainly:
 
-- **Few games, one scene each, one device.** Metro: Last Light and Metro 2033 show a gain. Mafia II shows none in the scene I could script. Borderlands 2 shows none in my scripted quiet fight but +52% to +71% in its built-in benchmark (see above), so its gain depends on the scene. Mafia II, Mirror's Edge and Batman: Arkham were not measured.
+- **Few games, one scene each, one device.** Metro: Last Light and Metro 2033 show a gain. Mafia II shows none in the scene I could script. Borderlands 2 shows none in my scripted quiet fight but +52% to +71% in its built-in benchmark (see above), so its gain depends on the scene. Mirror's Edge and The Bureau: XCOM Declassified loaded UnhobbleX and reached the menus on the Deck, but neither has a built-in benchmark, so there is no number. Batman: Arkham was not tried.
 - **The scene is capped at 30 FPS** in its light parts (the reference run sits at exactly 30.0), so the average gain is smaller than it would be uncapped. The 1% low is not affected by that cap.
 - The scene is a scripted fight with lots of debris, so it is a best case for PhysX. A quiet level will not show this gain.
 - Single session, no thermal or battery sweep.

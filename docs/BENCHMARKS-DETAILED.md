@@ -112,6 +112,24 @@ Median of the runs of each config. Per run:
 | UnhobbleX on, 8 threads, run2 | 26.6 | 10.7 | 6.3 | 75.0 | 1593 |
 | UnhobbleX on, 8 threads, run3 | 26.4 | 11.4 | 6.4 | 74.2 | 1577 |
 
+## Borderlands 2, built-in benchmark
+
+PhysX Effects High, frame limit off, `Benchmark -benchmark -seconds=85`, frame times from MangoHud. Raw files and the method: [bench/bl2-builtin](bench/bl2-builtin). Loader from villevu/UnhobbleX PR #3, 8 threads. Computed straight from the CSVs, so a cell can differ by about 0.2 FPS from the rounded summary in [BENCHMARKS.md](BENCHMARKS.md).
+
+| In-game Framerate | Config | Run | Avg FPS | 1% low |
+| --- | --- | --- | --- | --- |
+| Smoothed 22-62 | original PhysX | 1 | 39.8 | 13.3 |
+| Smoothed 22-62 | original PhysX | 2 | 40.4 | 16.0 |
+| Smoothed 22-62 | UnhobbleX | 1 | 61.3 | 22.9 |
+| Smoothed 22-62 | UnhobbleX | 2 | 61.3 | 24.3 |
+| Capped 120 | original PhysX | 2 (run 1 dropped) | 48.8 | 16.1 |
+| Capped 120 | UnhobbleX | 1 | 80.6 | 31.7 |
+| Capped 120 | UnhobbleX | 2 | 81.2 | 32.0 |
+| Unlimited | original PhysX | 1 | 48.9 | 14.8 |
+| Unlimited | original PhysX | 2 | 47.6 | 15.7 |
+| Unlimited | UnhobbleX | 1 | 81.5 | 30.2 |
+| Unlimited | UnhobbleX | 2 | 82.8 | 29.6 |
+
 ## Borderlands 2, scripted fight near Sanctuary
 
 PhysX High, frame limit off. Not CPU-bound: the CPU is mostly idle and FPS sits at the screen's 60.
