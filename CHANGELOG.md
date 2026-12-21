@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.3
+> A tidier panel: clearer on/off, versions, a Retry button, and a cog icon for Advanced.
+
+### ✨ New
+- If the plugin backend does not answer, the panel shows a **Retry** button instead of "Loading..." forever.
+- The panel footer shows the plugin and UnhobbleX versions.
+- Games the plugin cannot enable (wrong game version, broken install) are tucked behind one "Unavailable (n)" row instead of cluttering the list.
+- A game that is on shows a green "On" mark.
+- The Advanced button under each game is now a cog icon.
+- The Borderlands 2 note no longer points to a "Benchmarks" page the panel does not have.
+
 ## 0.4.2
 > A running game is detected more reliably, and the Borderlands 2 note is now accurate.
 
