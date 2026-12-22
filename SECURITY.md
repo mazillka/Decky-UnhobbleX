@@ -1,2 +1,13 @@
-# Security
-The plugin only downloads from `github.com/villevu/UnhobbleX` releases and verifies the ZIP against the release's `SHA256SUMS.txt` before extracting. Report problems via a GitHub issue (or a private advisory for anything sensitive).
+# 🔒 Security
+
+[← README](README.md)
+
+## What the plugin downloads
+
+| Download | Source | Check |
+| --- | --- | --- |
+| UnhobbleX | `github.com/villevu/UnhobbleX` releases | ZIP against that release's `SHA256SUMS.txt` |
+| Plugin updates | `github.com/mazillka/Decky-UnhobbleX` releases | ZIP against that release's `SHA256SUMS.txt` |
+
+## Reporting a problem
+Open a [GitHub issue](https://github.com/mazillka/Decky-UnhobbleX/issues), or a private advisory for anything sensitive.

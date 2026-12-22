@@ -1,31 +1,68 @@
-# User guide
+# 📖 User guide
+
+[← README](../README.md) · [Install](#1-install-the-plugin) · [Prepare](#2-prepare-the-game) · [Use](#3-use-it) · [Undo](#4-undo) · [Troubleshooting](#troubleshooting)
+
+> [!WARNING]
+> Experimental: back up your saves before trying a game. Turning its toggle off restores the original file.
 
 ## 1. Install the plugin
-In Desktop Mode, open a terminal on the Deck and run:
+Needs [Decky Loader](https://decky.xyz). Pick one:
+
+| Way | How |
+| --- | --- |
+| **DeckyHub** | In Gaming Mode open [DeckyHub](https://deckyhub.com), find **UnhobbleX** and press install. |
+| **By URL** | In Decky open **Developer**, then **Install plugin from URL**, and paste the address below. |
+| **Terminal** | In Desktop Mode run the script below. It checks the SHA-256 and asks for your sudo password. |
+
+Address for **By URL**:
+```
+https://github.com/mazillka/Decky-UnhobbleX/releases/latest/download/decky-UnhobbleX.zip
+```
+
+Script for **Terminal**:
 ```sh
 curl -sL https://raw.githubusercontent.com/mazillka/Decky-UnhobbleX/main/scripts/install.sh | sh
 ```
-(or unzip `decky-UnhobbleX.zip` from the [Releases](https://github.com/mazillka/Decky-UnhobbleX/releases) page into `~/homebrew/plugins/` and restart Decky). Needs [Decky Loader](https://decky.xyz).
 
 ## 2. Prepare the game
-Install a supported game and **launch it once** with Proton so the Proton prefix exists. Supported: Borderlands 2, Metro 2033, Metro: Last Light, Mafia II (and demo), Batman: Arkham Asylum GOTY, Arkham City GOTY, Mirror's Edge (experimental).
+Install a supported game and **launch it once**, so it writes its settings.
+
+Supported: Borderlands 2, Metro 2033, Metro: Last Light, Mafia II (and its demo), Batman: Arkham Asylum GOTY, Batman: Arkham City GOTY.
 
 ## 3. Use it
-1. Press `...` (Quick Access) and open **UnhobbleX**.
-2. Press **Install UnhobbleX** (official release, checksum verified). Later, if a newer release exists, the button turns into **Update UnhobbleX**.
-3. Flip the toggle next to your game; some games first unpack the PhysX that came with them (a second).
-4. Start the game from Steam as usual and enable PhysX effects in its video options.
+1. Press `...` (Quick Access), open Decky, then **UnhobbleX**.
+2. Press **Install UnhobbleX** (official release, checksum verified). If a newer release exists later, the button becomes **Update UnhobbleX**.
+3. Flip the toggle next to your game. Some games first unpack the PhysX that came with them (a second or two).
+4. Start the game from Steam as usual and turn PhysX effects on in its video options; the line under the toggle says where.
 
-The toggle only changes files in the game's folder: no launch options, no wrapper, so it does not interfere with other plugins (frame generation, FPS caps, and so on). Thread count is automatic (8 on the Deck); change it under **Advanced** if you want.
-Mafia II and Arkham Asylum use the same toggle but are not tested on a real Deck yet. Mirror's Edge (experimental) is not supported by the plugin.
+<img src="img/menu.png" width="320" alt="The plugin's menu">
+
+### Extra options
+A game that is on shows a green **On**. The cog button under it opens:
+
+| Option | Games | What it does |
+| --- | --- | --- |
+| **Physics threads** | All | Automatic (8 on the Deck). Applies at the next game start; with a newer UnhobbleX loader that has live control, it applies while you play. |
+| **UnhobbleX+** | Metro: Last Light | UnhobbleX's extra-savings mode. |
+| **PhysX effects** | Borderlands 2 | The game's PhysX level. |
+
+The toggle only changes files in the game's folder: no launch options and no wrapper, so it does not interfere with other plugins (frame generation, FPS caps and so on).
+
+### Bottom of the panel
+- **Include pre-releases** (off by default): also offer test builds of this plugin. UnhobbleX itself always stays on its stable release.
+- **Copy diagnostics**: text to paste into a bug report.
 
 ## 4. Undo
-Flip the toggle off: the original loader is restored and UnhobbleX's files are removed. 
+Flip the toggle off: the original loader is restored and UnhobbleX's files are removed. Steam's **Verify integrity of game files** also restores a game.
 
 ## Troubleshooting
 | Problem | Fix |
 | --- | --- |
-| "Run the game once first" | Start the game with Proton once. |
-| Panel doesn't appear | Use Desktop Mode. |
-| Panel won't start | The prefix may lack .NET Framework 4.x; try `protontricks <appid> dotnet48`. |
-| Game not listed | Only Steam installs are detected. |
+| A game is not listed | Only the supported games installed through Steam are shown. |
+| It is under **Unavailable (n)** | Open that row for the reason, for example an unrecognised PhysX build. |
+| "Verify the game files" | A file is missing: use Steam's *Verify integrity of game files*. |
+| The toggle is greyed out | Close the game first, and press **Install UnhobbleX** if you have not. |
+| **Retry** appears | The plugin backend did not answer; press it, or restart Decky. |
+| "Can't reach GitHub" | Updates and downloads need a connection; games already set up keep working. |
+
+Still stuck? Press **Copy diagnostics** and [open an issue](https://github.com/mazillka/Decky-UnhobbleX/issues).

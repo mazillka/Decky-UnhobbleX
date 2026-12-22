@@ -32,6 +32,31 @@ GAMES = {
         ("UnhobbleX on, 8 threads", sorted(B.glob("mafia-2/nl_on*.csv")))]),
 }
 
+# Hand-written: these CSVs need the loading cut described in docs/bench/bl2-builtin/README.md, so they are not recomputed here.
+BL2_TITLE = "Borderlands 2, built-in benchmark"
+BL2_BUILTIN = """## Borderlands 2, built-in benchmark
+
+PhysX Effects High, frame limit off, `Benchmark -benchmark -seconds=85`, frame times from MangoHud. Raw files and the method: [bench/bl2-builtin](bench/bl2-builtin). Loader from villevu/UnhobbleX PR #3, 8 threads. Computed straight from the CSVs, so a cell can differ by about 0.2 FPS from the rounded summary in [BENCHMARKS.md](BENCHMARKS.md).
+
+| In-game Framerate | Config | Run | Avg FPS | 1% low |
+| --- | --- | --- | --- | --- |
+| Smoothed 22-62 | original PhysX | 1 | 39.8 | 13.3 |
+| Smoothed 22-62 | original PhysX | 2 | 40.4 | 16.0 |
+| Smoothed 22-62 | UnhobbleX | 1 | 61.3 | 22.9 |
+| Smoothed 22-62 | UnhobbleX | 2 | 61.3 | 24.3 |
+| Capped 120 | original PhysX | 2 (run 1 dropped) | 48.8 | 16.1 |
+| Capped 120 | UnhobbleX | 1 | 80.6 | 31.7 |
+| Capped 120 | UnhobbleX | 2 | 81.2 | 32.0 |
+| Unlimited | original PhysX | 1 | 48.9 | 14.8 |
+| Unlimited | original PhysX | 2 | 47.6 | 15.7 |
+| Unlimited | UnhobbleX | 1 | 81.5 | 30.2 |
+| Unlimited | UnhobbleX | 2 | 82.8 | 29.6 |"""
+
+
+def anchor(title):
+    return "".join(c for c in title.lower() if c.isalnum() or c in " -").replace(" ", "-")
+
+
 def pct(sorted_ms, p):
     return sorted_ms[min(len(sorted_ms) - 1, int(p * len(sorted_ms)))]
 
@@ -71,12 +96,17 @@ def chart(game, configs):
     return p.name
 
 def main():
-    md = ["# Detailed benchmarks", "",
+    titles = [t for k, (t, _, c) in GAMES.items() if any(f for _, f in c)]
+    titles.insert(titles.index(GAMES["borderlands2"][0]), BL2_TITLE)
+    md = ["# 📈 Detailed benchmarks", "", "[← README](../README.md) · [Summary](BENCHMARKS.md)", "",
           "Every number here is computed from the raw per-frame files in [docs/bench](bench) by `scripts/bench_report.py`. Steam Deck, frame limit off (see notes per game), game's own benchmark where it has one. Summary and conclusions are in [BENCHMARKS.md](BENCHMARKS.md).", "",
-          "**How to read it.** *1% low* and *0.1% low* are the FPS of the slowest 1% and 0.1% of frames: they describe stutter, which is what Advanced PhysX scenes hurt most. *p95* and *p99* are frame times (ms) that 95% and 99% of frames beat. *>33 ms* and *>50 ms* are the share of frames slower than 30 and 20 FPS. The chart pools all runs of a config; a line that is lower on the right is smoother.", ""]
+          "**How to read it.** *1% low* and *0.1% low* are the FPS of the slowest 1% and 0.1% of frames: they describe stutter, which is what Advanced PhysX scenes hurt most. *p95* and *p99* are frame times (ms) that 95% and 99% of frames beat. *>33 ms* and *>50 ms* are the share of frames slower than 30 and 20 FPS. The chart pools all runs of a config; a line that is lower on the right is smoother.", "",
+          "## Contents", ""] + [f"- [{t}](#{anchor(t)})" for t in titles] + [""]
     for game, (title, note, configs) in GAMES.items():
         configs = [(n, f) for n, f in configs if f]
         if not configs: continue
+        if game == "borderlands2":
+            md += [BL2_BUILTIN, ""]
         md += [f"## {title}", "", note, "", f"![{title}](img/{chart(game, configs)})", "",
                "| Config | Runs | Avg FPS | 1% low | 0.1% low | p50 ms | p95 ms | p99 ms | Worst ms | >33 ms | >50 ms |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
         base, changes = None, []

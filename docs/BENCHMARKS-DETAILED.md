@@ -1,8 +1,19 @@
-# Detailed benchmarks
+# 📈 Detailed benchmarks
+
+[← README](../README.md) · [Summary](BENCHMARKS.md)
 
 Every number here is computed from the raw per-frame files in [docs/bench](bench) by `scripts/bench_report.py`. Steam Deck, frame limit off (see notes per game), game's own benchmark where it has one. Summary and conclusions are in [BENCHMARKS.md](BENCHMARKS.md).
 
 **How to read it.** *1% low* and *0.1% low* are the FPS of the slowest 1% and 0.1% of frames: they describe stutter, which is what Advanced PhysX scenes hurt most. *p95* and *p99* are frame times (ms) that 95% and 99% of frames beat. *>33 ms* and *>50 ms* are the share of frames slower than 30 and 20 FPS. The chart pools all runs of a config; a line that is lower on the right is smoother.
+
+## Contents
+
+- [Metro: Last Light, benchmark scene D6](#metro-last-light-benchmark-scene-d6)
+- [Metro 2033, frontline benchmark, lighter graphics](#metro-2033-frontline-benchmark-lighter-graphics)
+- [Metro 2033, frontline benchmark, Medium and MSAA 4x](#metro-2033-frontline-benchmark-medium-and-msaa-4x)
+- [Borderlands 2, built-in benchmark](#borderlands-2-built-in-benchmark)
+- [Borderlands 2, scripted fight near Sanctuary](#borderlands-2-scripted-fight-near-sanctuary)
+- [Mafia II, Town Hall shootout](#mafia-ii-town-hall-shootout)
 
 ## Metro: Last Light, benchmark scene D6
 
