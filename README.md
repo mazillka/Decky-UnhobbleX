@@ -40,6 +40,13 @@ Needs Decky Loader on SteamOS.
    ```
 3. Open the plugin and press **Install UnhobbleX**.
 
+**Or from a zip file:**
+
+1. Download [decky-UnhobbleX.zip](https://github.com/mazillka/Decky-UnhobbleX/releases/latest/download/decky-UnhobbleX.zip) to the Deck (do not unpack it).
+2. In Decky settings, open **General** and switch on **Developer mode**.
+3. Open **Developer**, find **Install Plugin from ZIP File**, press **Browse** and pick the file.
+4. Open the plugin and press **Install UnhobbleX**.
+
 Later updates (for the plugin and for UnhobbleX) appear as buttons in the same menu. To try test builds of the plugin, switch on **Include pre-releases** at the bottom of the panel.
 
 ## 🎮 Use

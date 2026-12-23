@@ -12,6 +12,7 @@ Needs [Decky Loader](https://decky.xyz). Pick one:
 | --- | --- |
 | **DeckyHub** | In Gaming Mode open [DeckyHub](https://deckyhub.com), find **UnhobbleX** and press install. |
 | **By URL** | In Decky open **Developer**, then **Install plugin from URL**, and paste the address below. |
+| **ZIP file** | Download [the zip](https://github.com/mazillka/Decky-UnhobbleX/releases/latest/download/decky-UnhobbleX.zip) without unpacking it. In Decky settings switch on **General → Developer mode**, then open **Developer → Install Plugin from ZIP File** and press **Browse**. |
 | **Terminal** | In Desktop Mode run the script below. It checks the SHA-256 and asks for your sudo password. |
 
 Address for **By URL**:
