@@ -25,13 +25,14 @@ EXE = "UnhobbleX.exe"
 ORIG = "PhysXLoader.dll.orig"
 ADDED = "PhysXLoader.dll.fixphysx-added"  # UnhobbleX marker: the game had no local loader
 MARKER = b"physx_loader attach"  # text every build of UnhobbleX's loader contains
-EXTRA_FILES = ["physx_par.txt", "par_enhanced.txt", "physx_processor.txt", "physx_loader.log", "unhobblex_working.txt"]
+EXTRA_FILES = ["physx_par.txt", "par_enhanced.txt", "physx_processor.txt", "physx_loader.log", "unhobblex_working.txt",
+               "par_allow280.txt"]
 
 # Mirrors UnhobbleX tools/UnhobbleX/Games.cs. `sub`: folder holding PhysXLoader.dll.
 # `core`: (size, crc32) of the game's own PhysXCore.dll that UnhobbleX verifies. `bundled`: the game has no core of its
 # own, so UnhobbleX unpacks the one from the PhysX installer that came with the game (path, exe size, where the MSI sits
 # in the exe, runtime version, core identity) into UnhobbleX_PhysX/v<ver>. Both kinds are handled natively here (same
-# steps as UnhobbleX's Install/Remove).
+# steps as UnhobbleX's Install/Remove). `opt_in`: empty file the loader needs before it hooks an experimental game.
 GAMES = {
     49520: dict(name="Borderlands 2", sub="Binaries/Win32", exe="Borderlands2.exe", core=(4318208, 0x986310DD),
                 ini="Documents/My Games/Borderlands 2/WillowGame/Config/WillowEngine.ini",  # PhysXLevel 0 off .. 3 high
@@ -53,6 +54,8 @@ GAMES = {
                 hint="In game: Options > Graphics > PhysX: Normal or High",
                 bundled=dict(path="../redist/PhysX_9.08.14_9.09.0814_SystemSoftware.exe", size=41212184,
                              msi=(6153046, 34131976), ver="2.8.1", core=(4543768, 0xAB09441A))),
+    17410: dict(name="Mirror's Edge (experimental)", sub="Binaries", exe="MirrorsEdge.exe", core=(2976848, 0xBC1603A1),
+                opt_in="par_allow280.txt", hint="In game: Options > PhysX: on", note="Experimental: no measured gain"),
 }
 
 
@@ -527,6 +530,8 @@ class Plugin:
             os.replace(tmp, loader)
             n = max(1, min(32, int(threads or _threads_of(d) or _default_threads(g))))
             (d / "physx_par.txt").write_text(str(n))
+            if g.get("opt_in"):
+                (d / g["opt_in"]).write_text("")
             if _level(appid) == 0:  # PhysX effects off in game: UnhobbleX itself switches them to Medium here
                 await self.set_level(appid, 2)
             return {"ok": True, "msg": f"UnhobbleX enabled ({n} threads)"}

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### ✨ New
+- **Mirror's Edge (experimental)** gets the one-tap toggle. On a Deck it loads and reaches the title screen; no speed gain has been measured.
+
 ## 0.4.6
 > The Mafia II hint now reflects the measured gain.
 
