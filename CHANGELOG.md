@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
+> Mirror's Edge joins the list, as an experimental game.
 
-### ✨ New
-- **Mirror's Edge (experimental)** gets the one-tap toggle. On a Deck it loads and reaches the title screen; no speed gain has been measured.
+### 🆕 New
+- **Mirror's Edge (experimental)** gets the one-tap toggle. Checked on a Steam Deck: UnhobbleX loads and the game reaches its title screen. Gameplay was not tried and no speed gain has been measured.
+- **No in-game overlay** for this game: UnhobbleX's overlay does not appear under Proton here.
 
 ## 0.4.6
 > The Mafia II hint now reflects the measured gain.
