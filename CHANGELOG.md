@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+> Fixes from a full audit: safer switch-off, one download at a time, clearer messages.
+
+### 🛠 Fixed
+- Switching a game off can no longer leave a cut-off loader file behind when the disk is full.
+- Reopening the panel during a download no longer lets a second one start and break the first.
+- After an UnhobbleX update, the message names any game still on the old version (for example because it is running). One game that can't be written no longer stops the others.
+- A thread, UnhobbleX+ or PhysX effects change that could not be saved now says why, and the control goes back.
+- With no supported game found, the panel still offers **Copy diagnostics** and **Update plugin**.
+- Default thread counts match UnhobbleX on PCs other than the Deck. The Deck keeps 8.
+- "Include pre-releases" no longer hides a waiting UnhobbleX update.
+
+### 🔧 Changed
+- The plugin's own update is downloaded only after you press **Update plugin**.
+- Borderlands 2: when switching on raises PhysX effects from Off to Medium, the message says so and the first settings file is kept as `WillowEngine.ini.unhobblex.bak`.
+
 ## 0.5.0
 > Mirror's Edge joins the list, as an experimental game.
 

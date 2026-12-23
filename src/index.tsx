@@ -6,15 +6,16 @@ import { FaChevronUp, FaCog, FaCube } from "react-icons/fa";
 type Res = { ok: boolean; msg: string };
 type Game = {
   appid: number; name: string; state: "enabled" | "off" | "unsupported" | "broken";
-  detail: string; native: boolean; hint: string; note?: string; running: boolean; live?: boolean; plus?: boolean; plus_on?: boolean; threads: number; level: number | null;
+  detail: string; hint: string; note?: string; running: boolean; live?: boolean; plus?: boolean; plus_on?: boolean; threads: number; level: number | null;
 };
 
-const scan = callable<[], { games: Game[]; cpus: number; tool: boolean; update: boolean; latest: string; version: string; download: number | null; prerelease: boolean }>("scan");
+const scan = callable<[], { games: Game[]; cpus: number; tool: boolean; update: boolean; latest: string; version: string; download: number | null; busy: boolean; prerelease: boolean }>("scan");
 const installTool = callable<[], Res>("install_tool");
 const checkUpdate = callable<[], Res>("check_update");
 const diagnostics = callable<[], Res>("diagnostics");
-type PluginUpd = { version: string; latest: string; url: string; hash: string } | null;
+type PluginUpd = { version: string; latest: string } | null;
 const pluginUpdate = callable<[], PluginUpd>("plugin_update");
+const pluginDownload = callable<[], Res & { latest?: string; url?: string; hash?: string }>("plugin_download");
 const setPrerelease = callable<[boolean], Res>("set_prerelease");
 const setThreads = callable<[number, number], Res>("set_threads");
 const setPlus = callable<[number, boolean], Res>("set_plus");
@@ -35,6 +36,8 @@ function copyText(t: string) {
 
 const usable = (g: Game) => g.state !== "unsupported"; // "broken" stays visible: the user can fix it
 const toast = (r: Res) => toaster.toast({ title: "UnhobbleX", body: r.msg });
+/** Toast the result, a thrown backend error included. -> did it work? */
+const report = (p: Promise<Res>) => p.catch((e): Res => ({ ok: false, msg: String(e) })).then((r) => { toast(r); return r.ok; });
 
 function Advanced({ g, cpus, locked }: { g: Game; cpus: number; locked: boolean }) {
   const [open, setOpen] = useState(false);
@@ -46,6 +49,8 @@ function Advanced({ g, cpus, locked }: { g: Game; cpus: number; locked: boolean 
   useEffect(() => setN(g.threads), [g.threads]);
   useEffect(() => setLv(g.level ?? 0), [g.level]);
   useEffect(() => setPlus_(!!g.plus_on), [g.plus_on]);
+  // a change that was not saved must not stay on screen
+  const save = (p: Promise<Res>, undo: () => void) => report(p).then((ok) => { if (!ok) undo(); });
   return (
     <div style={{ borderBottom: "1px solid rgba(255,255,255,0.1)", paddingBottom: 8 }}>
       <div style={{ display: "flex", justifyContent: "flex-end" }}>
@@ -65,7 +70,7 @@ function Advanced({ g, cpus, locked }: { g: Game; cpus: number; locked: boolean 
           onChange={(v) => {
             setLv(v);
             window.clearTimeout(lvTimer.current);
-            lvTimer.current = window.setTimeout(() => setLevel(g.appid, v).then(toast), 600);
+            lvTimer.current = window.setTimeout(() => save(setLevel(g.appid, v), () => setLv(g.level ?? 0)), 600);
           }}
         />
       )}
@@ -74,7 +79,7 @@ function Advanced({ g, cpus, locked }: { g: Game; cpus: number; locked: boolean 
           label="UnhobbleX+"
           description="Extra savings: settled debris sleeps. Applies at the next game start"
           checked={plus} disabled={g.running}
-          onChange={(v) => { setPlus_(v); setPlus(g.appid, v).then(toast); }}
+          onChange={(v) => { setPlus_(v); save(setPlus(g.appid, v), () => setPlus_(!!g.plus_on)); }}
         />
       )}
       {open && (
@@ -85,7 +90,7 @@ function Advanced({ g, cpus, locked }: { g: Game; cpus: number; locked: boolean 
           onChange={(v) => {
             setN(v);
             window.clearTimeout(timer.current);
-            timer.current = window.setTimeout(() => setThreads(g.appid, v).then(toast), 600);
+            timer.current = window.setTimeout(() => save(setThreads(g.appid, v), () => setN(g.threads)), 600);
           }}
         />
       )}
@@ -95,9 +100,10 @@ function Advanced({ g, cpus, locked }: { g: Game; cpus: number; locked: boolean 
 
 function Content() {
   const [games, setGames] = useState<Game[] | null>(null);
-  const [tool, setTool] = useState({ cpus: 8, tool: true, update: false, latest: "", version: "", download: null as number | null, prerelease: false });
+  const [tool, setTool] = useState({ cpus: 8, tool: true, update: false, latest: "", version: "", download: null as number | null, busy: false, prerelease: false });
   const [offline, setOffline] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState(false);
+  const busy = pending || tool.busy;  // the backend remembers a download that outlived a closed panel
   const [pu, setPu] = useState<PluginUpd>(null);
   const [failed, setFailed] = useState(false);
   const [showNA, setShowNA] = useState(false);
@@ -119,9 +125,9 @@ function Content() {
   }, [busy, refresh]);
 
   const run = async (p: Promise<Res>) => {
-    setBusy(true);
-    try { toast(await p); } catch (e) { toast({ ok: false, msg: String(e) }); }
-    setBusy(false);
+    setPending(true);
+    await report(p);
+    setPending(false);
     refresh();
   };
 
@@ -134,15 +140,6 @@ function Content() {
       </PanelSection>
     );
   }
-  if (!games.length) {
-    return (
-      <PanelSection title="UnhobbleX">
-        <PanelSectionRow>
-          <Field label="No supported game installed" description="Borderlands 2, Metro 2033, Metro: Last Light, Mafia II, Batman: Arkham Asylum and City, Mirror's Edge" />
-        </PanelSectionRow>
-      </PanelSection>
-    );
-  }
   return (
     <>
       {pu && pu.latest !== pu.version && (
@@ -150,12 +147,13 @@ function Content() {
           <PanelSectionRow>
             <ButtonItem
               layout="below"
+              disabled={busy}
               description={`${pu.version} -> ${pu.latest}`}
               // Decky's installer (same route DeckyHub uses): one confirm, then it reloads the plugin
-              onClick={() => {
-                ((window as any).DeckyBackend ?? (window as any).opener?.DeckyBackend)?.call("utilities/install_plugin", pu.url, "UnhobbleX", pu.latest, pu.hash, 2);
-                toast({ ok: true, msg: "Confirm the update in Decky's prompt" });
-              }}
+              onClick={() => run(pluginDownload().then((r) => {
+                if (r.ok) ((window as any).DeckyBackend ?? (window as any).opener?.DeckyBackend)?.call("utilities/install_plugin", r.url, "UnhobbleX", r.latest, r.hash, 2);
+                return r;
+              }))}
             >
               Update plugin
             </ButtonItem>
@@ -185,6 +183,11 @@ function Content() {
         {failed && (
           <PanelSectionRow>
             <ButtonItem layout="below" description="The plugin backend did not answer, this list may be out of date" onClick={refresh}>Retry</ButtonItem>
+          </PanelSectionRow>
+        )}
+        {!games.length && (
+          <PanelSectionRow>
+            <Field label="No supported game installed" description="Borderlands 2, Metro 2033, Metro: Last Light, Mafia II, Batman: Arkham Asylum and City, Mirror's Edge" />
           </PanelSectionRow>
         )}
         {games.filter(usable).map((g) => (
@@ -232,9 +235,7 @@ function Content() {
             label="Include pre-releases"
             description="Offer test builds of this plugin. They may be unstable"
             checked={tool.prerelease}
-            onChange={(on) => setPrerelease(on).then((r) => {
-              toast(r);
-              checkUpdate().then((c) => setOffline(!c.ok)).catch(() => {});
+            onChange={(on) => report(setPrerelease(on)).then(() => {
               pluginUpdate().then(setPu).catch(() => {});
               refresh();
             })}

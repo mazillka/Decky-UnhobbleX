@@ -50,7 +50,7 @@ def game(e, appid):
 
 def test_scan_reports_game_off(env):
     g = game(env, 49520)
-    assert g["state"] == "off" and g["native"] and not g["running"]
+    assert g["state"] == "off" and not g["running"]
     assert run(env.p.scan())["tool"] is True
 
 
@@ -279,6 +279,7 @@ def test_physx_level_read_write_and_auto_medium(env):
     assert game(env, 49520)["level"] == 0
     assert run(env.p.enable(49520, 0))["ok"]
     assert ini.read_bytes() == b"[Engine]\r\nPhysXLevel=2\r\nOther=1\r\n"  # CRLF kept, only the level changed
+    assert ini.with_name("WillowEngine.ini.unhobblex.bak").read_bytes() == b"[Engine]\r\nPhysXLevel=0\r\nOther=1\r\n"
     assert run(env.p.set_level(49520, 99))["ok"] and game(env, 49520)["level"] == 3
 
 
@@ -288,11 +289,11 @@ def test_physx_level_without_prefix(env):
 
 
 def test_default_threads_never_exceed_cpu_count(env, monkeypatch):
-    # Last Light's table value is 12, but UnhobbleX uses min(12, cores): 8 on a Steam Deck
-    monkeypatch.setattr(env.main.os, "cpu_count", lambda: 8)
-    assert env.main._default_threads(env.main.GAMES[43160]) == 8
-    monkeypatch.setattr(env.main.os, "cpu_count", lambda: 16)
-    assert env.main._default_threads(env.main.GAMES[43160]) == 12
+    # expected values worked out from UnhobbleX's Cores.cs; 8 logical, 4 physical is a Steam Deck
+    for logical, physical, metro, other in [(4, 4, 4, 4), (8, 4, 8, 8), (12, 6, 12, 8), (16, 8, 12, 12), (16, 16, 12, 8), (24, 12, 12, 8)]:
+        monkeypatch.setattr(env.main.os, "cpu_count", lambda: logical)
+        monkeypatch.setattr(env.main, "_physical_cores", lambda: physical)
+        assert [env.main._default_threads(env.main.GAMES[a]) for a in (43160, 43110, 49520)] == [metro, metro, other]
 
 
 
@@ -432,3 +433,95 @@ def test_demo_and_full_game_sharing_an_exe_are_told_apart(env, monkeypatch, tmp_
     fake_proc(b"/home/deck/steamapps/common/Mafia II/pc/mafia2.exe\0")
     assert env.main._running(50130) is True
     assert env.main._running(50280) is False
+
+
+# ---- audit fixes -------------------------------------------------------------------------------------
+def test_failed_switch_off_keeps_the_saved_original(env, monkeypatch):
+    m, d = env.main, env.bl2
+    run(env.p.enable(49520, 5))
+    copy = m.shutil.copyfile
+
+    def disk_full(src, dst):
+        Path(dst).write_bytes(Path(src).read_bytes()[:4])
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(m.shutil, "copyfile", disk_full)
+    assert run(env.p.disable(49520))["ok"] is False
+    assert game(env, 49520)["state"] == "enabled"  # not a cut-off file that looks like the game's own
+    assert not list(d.glob("*.new"))
+    monkeypatch.setattr(m.shutil, "copyfile", copy)
+    assert run(env.p.disable(49520))["ok"]
+    assert (d / "PhysXLoader.dll").read_bytes() == b"original loader"
+
+
+def test_second_download_is_refused_and_the_lock_is_released(env, monkeypatch):
+    m, z = env.main, make_zip()
+    fake_release(monkeypatch, m, z, hashlib.sha256(z).hexdigest())
+    fetch, second = m._fetch, []
+
+    def during(url, dest):
+        assert run(env.p.scan())["busy"] is True
+        second.extend([run(env.p.install_tool()), run(env.p.plugin_download())])
+        fetch(url, dest)
+    monkeypatch.setattr(m, "_fetch", during)
+    assert run(env.p.install_tool())["ok"]
+    assert [r["msg"] for r in second] == ["A download is already running"] * 2
+    assert run(env.p.scan())["busy"] is False
+    fake_release(monkeypatch, m, z, "0" * 64)
+    monkeypatch.setattr(m, "_fetch", fetch)
+    run(env.p.install_tool())
+    assert run(env.p.scan())["busy"] is False  # released after a failure too
+
+
+def test_update_names_the_games_it_could_not_refresh(env, monkeypatch):
+    m, z = env.main, make_zip()
+    run(env.p.enable(49520, 5))
+    fake_release(monkeypatch, m, z, hashlib.sha256(z).hexdigest())
+    monkeypatch.setattr(m, "_running", lambda appid: True)
+    r = run(env.p.install_tool())
+    assert r["ok"] and "Borderlands 2" in r["msg"]
+    assert (env.bl2 / "PhysXLoader.dll").read_bytes().startswith(b"ours")
+
+
+def test_one_unwritable_game_does_not_stop_the_others(env, monkeypatch):
+    m, z = env.main, make_zip()
+    arkham = env.install(200260, "Batman", "Binaries/Win32")
+    for d in (env.bl2, arkham):
+        (d / "PhysXLoader.dll").write_bytes(b"ours " + m.MARKER)
+    fake_release(monkeypatch, m, z, hashlib.sha256(z).hexdigest())
+    put = m._put
+
+    def read_only_bl2(src, dst):
+        if dst.parent == env.bl2:
+            raise OSError("read-only")
+        put(src, dst)
+    monkeypatch.setattr(m, "_put", read_only_bl2)
+    r = run(env.p.install_tool())
+    assert r["ok"] and "Borderlands 2" in r["msg"] and "Batman" not in r["msg"]
+    assert (arkham / "PhysXLoader.dll").read_bytes().startswith(b"new ")
+
+
+@pytest.mark.parametrize("good", [True, False])
+def test_plugin_zip_is_fetched_only_on_request_and_checked(env, monkeypatch, good):
+    base = "https://github.com/mazillka/Decky-UnhobbleX/releases/download/v9.0.0/"
+    rel = {"tag_name": "v9.0.0", "assets": [{"name": n, "browser_download_url": base + n} for n in ("decky-UnhobbleX.zip", "SHA256SUMS.txt")]}
+    h = hashlib.sha256(b"zip").hexdigest() if good else "0" * 64
+    seen = []
+
+    def urlopen(url, timeout=0, context=None):
+        seen.append(url)
+        return io.BytesIO(b"zip" if url.endswith(".zip") else f"{h}  decky-UnhobbleX.zip".encode() if url.endswith(".txt") else json.dumps(rel).encode())
+    monkeypatch.setattr(env.main.urllib.request, "urlopen", urlopen)
+    assert run(env.p.plugin_update())["latest"] == "9.0.0"
+    assert not any(u.endswith(".zip") for u in seen)
+    r = run(env.p.plugin_download())
+    staged = env.tmp / ".local/share/decky-unhobblex-plugin-update.zip"
+    if good:
+        assert r["ok"] and r["latest"] == "9.0.0" and r["hash"] == h and r["url"] == staged.as_uri() and staged.read_bytes() == b"zip"
+    else:
+        assert r["ok"] is False and "Checksum" in r["msg"] and not staged.exists()
+
+
+def test_pre_release_switch_keeps_the_known_unhobblex_update(env):
+    env.main._LATEST["tag"] = "10.0.0"
+    run(env.p.set_prerelease(True))
+    assert run(env.p.scan())["update"] is True

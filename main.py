@@ -8,6 +8,7 @@ import ssl
 import struct
 import subprocess
 import tempfile
+import threading
 import urllib.request
 import zipfile
 import zlib
@@ -41,7 +42,7 @@ GAMES = {
                 needs=["cudart32_41_22.dll"], hint="Original game only (not Redux)", plus=True),
     200260: dict(name="Batman: Arkham City GOTY", sub="Binaries/Win32", exe="BatmanAC.exe", core=(3569000, 0x0048B81F),
                  hint="In game: PhysX set to Normal or High"),
-    43110: dict(name="Metro 2033", sub="", exe="metro2033.exe", hint="In game: Options > Advanced PhysX: on",
+    43110: dict(name="Metro 2033", sub="", exe="metro2033.exe", threads=12, hint="In game: Options > Advanced PhysX: on",
                 bundled=dict(path="install/PhysX_10.02.22_9.10.0222_SystemSoftware.exe", size=34304352,
                              msi=(6152915, 27258376), ver="2.8.3", core=(3650912, 0x2A41ECCE))),
     50130: dict(name="Mafia II", sub="pc", exe="mafia2.exe", hint="In game: Options > Display > APEX PhysX: Medium or High", note="About +75% avg FPS in its built-in benchmark",
@@ -175,6 +176,8 @@ def _newer(a, b):
 
 
 _DL = {"pct": None}  # progress of the running download, for the panel
+_DOWNLOADING = threading.Lock()  # one download at a time: reopening the panel forgets that one is running
+_ALREADY = {"ok": False, "msg": "A download is already running"}
 
 
 def _fetch(url, dest, timeout=60):
@@ -189,6 +192,17 @@ def _fetch(url, dest, timeout=60):
                 _DL["pct"] = done * 100 // total if total else None
         finally:
             _DL["pct"] = None
+
+
+def _put(src, dst):
+    """Copy through a temporary file: a full disk or a crash must not leave half a file at dst."""
+    tmp = dst.with_name(dst.name + ".new")
+    try:
+        shutil.copyfile(src, tmp)
+        os.replace(tmp, dst)
+    except OSError:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 def _is_ours(path):
@@ -248,14 +262,15 @@ def _running(appid):
     return False
 
 
+def _physical_cores():
+    return len({p.read_text() for p in Path("/sys/devices/system/cpu").glob("cpu[0-9]*/topology/thread_siblings_list")})
+
+
 def _default_threads(g):
-    if g.get("threads"):
-        return max(2, min(g["threads"], os.cpu_count() or g["threads"]))  # UnhobbleX: min(12, cores)
-    return 12 if (os.cpu_count() or 0) >= 16 else 8
-
-
-def _native(g):
-    return bool(g.get("core") or g.get("bundled"))
+    """Same rule as UnhobbleX's Cores.cs DefaultThreadsFor."""
+    logical = os.cpu_count() or 8
+    preferred = g.get("threads") or (12 if logical == 16 and _physical_cores() == 8 else 8)
+    return max(2, min(preferred, logical))
 
 
 def _pin(d, b):
@@ -368,9 +383,8 @@ class Plugin:
             running = _running(appid)
             games.append({
                 "appid": appid, "name": g["name"], "state": state, "detail": detail,
-                "native": _native(g), "hint": g.get("hint", ""), "note": g.get("note", ""),
+                "hint": g.get("hint", ""), "note": g.get("note", ""),
                 "threads": _threads_of(d) or _default_threads(g), "level": _level(appid),
-                "prefix": _prefix(appid) is not None,
                 "running": running,
                 "live": bool(running and _live_block()),
                 "plus": bool(g.get("plus")), "plus_on": (d / "par_enhanced.txt").exists(),
@@ -380,6 +394,7 @@ class Plugin:
         update = bool(exe and _LATEST.get("tag") and _newer(_LATEST["tag"], ver))
         return {"games": games, "tool": exe is not None, "version": ver, "update": update,
                 "latest": _LATEST.get("tag", ""), "cpus": os.cpu_count() or 8, "download": _DL["pct"],
+                "busy": _DOWNLOADING.locked(),
                 "prerelease": _prerelease()}
 
     async def check_update(self):
@@ -396,7 +411,6 @@ class Plugin:
     async def set_prerelease(self, on: bool):
         """Opt in or out of pre-release builds of this plugin (UnhobbleX itself always stays on villevu's stable release)."""
         SETTINGS.write_text(json.dumps({"prerelease": bool(on)}))
-        _LATEST.clear()
         return {"ok": True, "msg": "Pre-releases " + ("included" if on else "left out")}
 
     async def diagnostics(self):
@@ -412,45 +426,64 @@ class Plugin:
             pass
         return {"ok": True, "msg": "\n".join(out)}
 
+    def _plugin_release(self):
+        """-> (installed version, newest version, {asset name: url})"""
+        mine = json.loads((Path(decky.DECKY_PLUGIN_DIR) / "package.json").read_text())["version"]
+        rel = _release(PLUGIN_API, _prerelease())
+        assets = {a["name"]: a["browser_download_url"] for a in rel["assets"]}
+        if not assets["decky-UnhobbleX.zip"].lower().startswith("https://github.com/mazillka/decky-unhobblex/"):
+            raise ValueError("unexpected URL")
+        latest = rel["tag_name"].lstrip("v")
+        if not _newer(latest, mine):  # never offer a downgrade, e.g. after leaving the pre-release channel
+            latest = mine
+        return mine, latest, assets
+
     async def plugin_update(self):
-        """Newest release of this plugin: {version, latest, url, hash} (Decky installs it after the user confirms)."""
-        def get():
-            mine = json.loads((Path(decky.DECKY_PLUGIN_DIR) / "package.json").read_text())["version"]
-            rel = _release(PLUGIN_API, _prerelease())
-            assets = {a["name"]: a["browser_download_url"] for a in rel["assets"]}
-            url = assets["decky-UnhobbleX.zip"]
-            if not url.lower().startswith("https://github.com/mazillka/decky-unhobblex/"):
-                raise ValueError("unexpected URL")
-            with _open(assets["SHA256SUMS.txt"], timeout=15) as r:
-                sums = r.read().decode()
-            h = next(l.split()[0] for l in sums.splitlines() if l.strip().endswith("decky-UnhobbleX.zip"))
-            latest = rel["tag_name"].lstrip("v")
-            if not _newer(latest, mine):  # never offer a downgrade, e.g. after leaving the pre-release channel
-                latest = mine
-            out = {"version": mine, "latest": latest, "url": url, "hash": h}
-            if latest != mine:
-                # Decky's own download of a GitHub URL was seen to hang; it reads a local file:// ZIP fine and still checks the hash.
-                zp = HOME / ".local/share/decky-unhobblex-plugin-update.zip"
-                if not (zp.exists() and hashlib.sha256(zp.read_bytes()).hexdigest() == h):  # reuse an earlier good download
-                    part = zp.with_suffix(".part")
-                    _fetch(url, part)
-                    if hashlib.sha256(part.read_bytes()).hexdigest() != h:
-                        part.unlink()
-                        raise ValueError("checksum mismatch")
-                    os.replace(part, zp)
-                out["url"] = zp.as_uri()
-            return out
+        """{version, latest} of this plugin. Only looks: the download starts from the panel's button."""
         try:
-            return await asyncio.to_thread(get)
+            mine, latest, _ = await asyncio.to_thread(self._plugin_release)
+            return {"version": mine, "latest": latest}
         except Exception:
             decky.logger.exception("plugin_update")
             return None
+
+    async def plugin_download(self):
+        """Fetch the newest plugin ZIP: {ok, msg, latest, url, hash} (Decky installs it after the user confirms)."""
+        return await asyncio.to_thread(self._plugin_download)
+
+    def _plugin_download(self):
+        if not _DOWNLOADING.acquire(blocking=False):
+            return _ALREADY
+        try:
+            mine, latest, assets = self._plugin_release()
+            if latest == mine:
+                return {"ok": False, "msg": "The plugin is already up to date"}
+            with _open(assets["SHA256SUMS.txt"], timeout=15) as r:
+                sums = r.read().decode()
+            h = next(l.split()[0] for l in sums.splitlines() if l.strip().endswith("decky-UnhobbleX.zip"))
+            # Decky's own download of a GitHub URL was seen to hang; it reads a local file:// ZIP fine and still checks the hash.
+            zp = HOME / ".local/share/decky-unhobblex-plugin-update.zip"
+            if not (zp.exists() and hashlib.sha256(zp.read_bytes()).hexdigest() == h):  # reuse an earlier good download
+                part = zp.with_suffix(".part")
+                _fetch(assets["decky-UnhobbleX.zip"], part)
+                if hashlib.sha256(part.read_bytes()).hexdigest() != h:
+                    part.unlink()
+                    raise ValueError("Checksum mismatch, download discarded")
+                os.replace(part, zp)
+            return {"ok": True, "msg": "Confirm the update in Decky's prompt", "latest": latest, "url": zp.as_uri(), "hash": h}
+        except Exception as e:
+            decky.logger.exception("plugin_download")
+            return {"ok": False, "msg": str(e)}
+        finally:
+            _DOWNLOADING.release()
 
     # ---- download -------------------------------------------------------------------------
     async def install_tool(self):
         return await asyncio.to_thread(self._install_tool)
 
     def _install_tool(self):
+        if not _DOWNLOADING.acquire(blocking=False):
+            return _ALREADY
         try:
             rel = _release(RELEASES_API)
             assets = {a["name"]: a["browser_download_url"] for a in rel["assets"]}
@@ -487,20 +520,34 @@ class Plugin:
             shutil.rmtree(old, ignore_errors=True)
             _LATEST["tag"] = tag
             # games that already run UnhobbleX get the new loader too (threads stay as set)
-            for appid in GAMES:
+            missed = []
+            for appid, g in GAMES.items():
                 f = _find(appid)
-                if f and (f[0] / "PhysXLoader.dll").exists() and _is_ours(f[0] / "PhysXLoader.dll") and not _running(appid):
-                    shutil.copyfile(_our_loader(), f[0] / "PhysXLoader.dll")
-            return {"ok": True, "msg": f"UnhobbleX {tag} installed (checksum verified)"}
+                if not f or not _is_ours(f[0] / "PhysXLoader.dll"):
+                    continue
+                if _running(appid):
+                    missed.append(g["name"])
+                    continue
+                try:
+                    _put(_our_loader(), f[0] / "PhysXLoader.dll")
+                except OSError:  # one unwritable game must not stop the others
+                    decky.logger.exception("refresh loader")
+                    missed.append(g["name"])
+            msg = f"UnhobbleX {tag} installed (checksum verified)"
+            if missed:
+                msg += f". Still on the old version: {', '.join(missed)}. Close the game, then switch it off and on"
+            return {"ok": True, "msg": msg}
         except Exception as e:
             decky.logger.exception("install_tool")
             return {"ok": False, "msg": str(e)}
+        finally:
+            _DOWNLOADING.release()
 
     # ---- native enable / disable (same steps as UnhobbleX Install / Remove) -----------------
     async def enable(self, appid: int, threads: int = 0):
         g, f = GAMES.get(appid), _find(appid)
-        if not g or not f or not _native(g):
-            return {"ok": False, "msg": "Not supported natively"}
+        if not g or not f:
+            return {"ok": False, "msg": "Game not found"}
         d = f[0]
         state, detail = _status(appid, d)
         if state not in ("off", "enabled"):
@@ -519,21 +566,21 @@ class Plugin:
                 (d / ADDED).write_text("Original installation used the system loader; Remove deletes only UnhobbleX's local loader.")
             elif state == "off":
                 if not orig.exists():
-                    shutil.copyfile(loader, orig)
+                    _put(loader, orig)
                 elif orig.read_bytes() != loader.read_bytes():  # game was updated: keep what must come back
                     prev = d / (ORIG + ".previous")
                     if not prev.exists():
-                        shutil.copyfile(orig, prev)
-                    shutil.copyfile(loader, orig)
-            tmp = d / "PhysXLoader.dll.new"
-            shutil.copyfile(ours, tmp)
-            os.replace(tmp, loader)
+                        _put(orig, prev)
+                    _put(loader, orig)
+            _put(ours, loader)
             n = max(1, min(32, int(threads or _threads_of(d) or _default_threads(g))))
             (d / "physx_par.txt").write_text(str(n))
             if g.get("opt_in"):
                 (d / g["opt_in"]).write_text("")
             if _level(appid) == 0:  # PhysX effects off in game: UnhobbleX itself switches them to Medium here
-                await self.set_level(appid, 2)
+                r = await self.set_level(appid, 2)
+                return {"ok": True, "msg": f"UnhobbleX enabled ({n} threads). " + (
+                    "PhysX effects were off, now set to Medium" if r["ok"] else f"PhysX effects are still off: {r['msg']}")}
             return {"ok": True, "msg": f"UnhobbleX enabled ({n} threads)"}
         except (OSError, RuntimeError, subprocess.SubprocessError) as e:
             decky.logger.exception("enable")
@@ -550,7 +597,7 @@ class Plugin:
         try:
             if loader.exists() and _is_ours(loader):
                 if orig.exists():
-                    shutil.copyfile(orig, loader)
+                    _put(orig, loader)
                 elif added.exists():
                     loader.unlink()
                 else:
@@ -608,6 +655,9 @@ class Plugin:
             text = ini.read_bytes().decode("utf-8", "surrogateescape")
             new = _LEVEL.sub(lambda m: m.group(1) + str(max(0, min(3, int(level)))), text, count=1)
             if new != text:
+                bak = ini.with_name(ini.name + ".unhobblex.bak")  # same one-time backup UnhobbleX makes
+                if not bak.exists():
+                    _put(ini, bak)
                 ini.write_bytes(new.encode("utf-8", "surrogateescape"))
             return {"ok": True, "msg": "PhysX effects set"}
         except OSError as e:

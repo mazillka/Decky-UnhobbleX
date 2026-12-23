@@ -24,7 +24,7 @@ flowchart LR
 | `main.py` `install_tool` | Downloads the `-windows.zip` of the stable release, checks it against `SHA256SUMS.txt`, extracts to `~/.local/share/decky-unhobblex`, and refreshes the loader in enabled games. |
 | `main.py` `enable` / `disable` | Swap in UnhobbleX's loader and put `PhysXLoader.dll.orig` back. Games that ship only a PhysX installer get their core unpacked with `7z` first. |
 | `main.py` `set_threads` / `set_plus` / `set_level` | `physx_par.txt` (and the live control block in `/dev/shm/UnhobbleX` when the loader has one), `par_enhanced.txt`, `PhysXLevel` in the game's ini. |
-| `main.py` `check_update` / `plugin_update` / `set_prerelease` | Look for newer releases. Pre-releases apply to the plugin only; the choice is kept in `~/.local/share/decky-unhobblex-settings.json`. |
+| `main.py` `check_update` / `plugin_update` / `plugin_download` / `set_prerelease` | Look for newer releases; the plugin's ZIP is fetched only when its button is pressed. Pre-releases apply to the plugin only; the choice is kept in `~/.local/share/decky-unhobblex-settings.json`. |
 | `main.py` `diagnostics` | Plain text for bug reports (versions, game states, log tail). |
 
 ## Safety rules
