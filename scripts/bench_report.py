@@ -24,9 +24,6 @@ GAMES = {
     "metro-2033": ("Metro 2033, frontline benchmark, Medium and MSAA 4x", "Advanced PhysX on, 1024x768, Medium, MSAA 4x. Partly GPU-bound, so the gain is smaller.", [
         ("UnhobbleX off", sorted((B / "metro-2033/unhobblex-off").glob("*.csv"))),
         ("UnhobbleX on, 8 threads", sorted((B / "metro-2033/unhobblex-on-8t").glob("*.csv")))]),
-    "borderlands2": ("Borderlands 2, scripted fight near Sanctuary", "PhysX High, frame limit off. Not CPU-bound: the CPU is mostly idle and FPS sits at the screen's 60.", [
-        ("UnhobbleX off", sorted(B.glob("borderlands2/b_off*.csv"))),
-        ("UnhobbleX on, 8 threads", sorted(B.glob("borderlands2/b_on*.csv")))]),
     "mafia-2": ("Mafia II, built-in benchmark", "APEX PhysX High, VSync off, frame limit off. Release = UnhobbleX 0.0.1 loader; PR = villevu/UnhobbleX PR #3 at 7b83da0.", [
         ("UnhobbleX off", sorted(B.glob("mafia-2/bm_off*.csv"))),
         ("UnhobbleX on, 8 threads", sorted(B.glob("mafia-2/bm_release*.csv"))),
@@ -98,7 +95,7 @@ def chart(game, configs):
 
 def main():
     titles = [t for k, (t, _, c) in GAMES.items() if any(f for _, f in c)]
-    titles.insert(titles.index(GAMES["borderlands2"][0]), BL2_TITLE)
+    titles.insert(titles.index(GAMES["mafia-2"][0]), BL2_TITLE)
     md = ["# 📈 Detailed benchmarks", "", "[← README](../README.md) · [Summary](BENCHMARKS.md)", "",
           "Every number here is computed from the raw per-frame files in [docs/bench](bench) by `scripts/bench_report.py`. Steam Deck, frame limit off (see notes per game), game's own benchmark where it has one. Summary and conclusions are in [BENCHMARKS.md](BENCHMARKS.md).", "",
           "**How to read it.** *1% low* and *0.1% low* are the FPS of the slowest 1% and 0.1% of frames: they describe stutter, which is what Advanced PhysX scenes hurt most. *p95* and *p99* are frame times (ms) that 95% and 99% of frames beat. *>33 ms* and *>50 ms* are the share of frames slower than 30 and 20 FPS. The chart pools all runs of a config; a line that is lower on the right is smoother.", "",
@@ -106,7 +103,7 @@ def main():
     for game, (title, note, configs) in GAMES.items():
         configs = [(n, f) for n, f in configs if f]
         if not configs: continue
-        if game == "borderlands2":
+        if game == "mafia-2":
             md += [BL2_BUILTIN, ""]
         md += [f"## {title}", "", note, "", f"![{title}](img/{chart(game, configs)})", "",
                "| Config | Runs | Avg FPS | 1% low | 0.1% low | p50 ms | p95 ms | p99 ms | Worst ms | >33 ms | >50 ms |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]

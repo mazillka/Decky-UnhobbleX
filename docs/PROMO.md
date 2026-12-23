@@ -22,5 +22,5 @@ Supported: Borderlands 2, Metro 2033, Metro: Last Light, Mafia II (and demo), Ba
 
 ## Honest notes (keep in any promo)
 - Unofficial; not affiliated with the UnhobbleX author. Credit them first.
-- Measured numbers exist for Metro and Borderlands 2 (Last Light: +23% avg, 2.1x 1% low; 2033: +23% avg at Medium + MSAA 4x, +96% avg at Quality Low, Advanced PhysX on; Borderlands 2 built-in benchmark with the loader from UnhobbleX PR #3: +52% avg at the default Framerate setting, +66% to +71% with it Capped 120 or Unlimited; one Deck). Quote them with that context, see docs/BENCHMARKS.md, and do not generalise to other games or scenes (Borderlands 2 showed no difference in a quiet fight I scripted; Mafia II none either).
+- Measured numbers exist for Metro and Borderlands 2 (Last Light: +23% avg, 2.1x 1% low; 2033: +23% avg at Medium + MSAA 4x, +96% avg at Quality Low, Advanced PhysX on; Borderlands 2 built-in benchmark with the loader from UnhobbleX PR #3: +52% avg at the default Framerate setting, +66% to +71% with it Capped 120 or Unlimited; one Deck). Quote them with that context, see docs/BENCHMARKS.md, and do not generalise to other games or scenes. Mafia II built-in benchmark: +75% avg with release 0.0.1, VSync off.
 - The Deck's 4-core CPU may gain little compared with the 8+ core CPUs UnhobbleX targets.

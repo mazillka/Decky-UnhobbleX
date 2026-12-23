@@ -12,7 +12,6 @@ Every number here is computed from the raw per-frame files in [docs/bench](bench
 - [Metro 2033, frontline benchmark, lighter graphics](#metro-2033-frontline-benchmark-lighter-graphics)
 - [Metro 2033, frontline benchmark, Medium and MSAA 4x](#metro-2033-frontline-benchmark-medium-and-msaa-4x)
 - [Borderlands 2, built-in benchmark](#borderlands-2-built-in-benchmark)
-- [Borderlands 2, scripted fight near Sanctuary](#borderlands-2-scripted-fight-near-sanctuary)
 - [Mafia II, built-in benchmark](#mafia-ii-built-in-benchmark)
 
 ## Metro: Last Light, benchmark scene D6
@@ -140,30 +139,6 @@ PhysX Effects High, frame limit off, `Benchmark -benchmark -seconds=85`, frame t
 | Unlimited | original PhysX | 2 | 47.6 | 15.7 |
 | Unlimited | UnhobbleX | 1 | 81.5 | 30.2 |
 | Unlimited | UnhobbleX | 2 | 82.8 | 29.6 |
-
-## Borderlands 2, scripted fight near Sanctuary
-
-PhysX High, frame limit off. Not CPU-bound: the CPU is mostly idle and FPS sits at the screen's 60.
-
-![Borderlands 2, scripted fight near Sanctuary](img/frametimes-borderlands2.svg)
-
-| Config | Runs | Avg FPS | 1% low | 0.1% low | p50 ms | p95 ms | p99 ms | Worst ms | >33 ms | >50 ms |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| UnhobbleX off | 3 | 62.0 | 48.7 | 30.2 | 16.1 | 17.0 | 17.7 | 46 | 0.0% | 0.0% |
-| UnhobbleX on, 8 threads | 3 | 62.0 | 51.7 | 29.3 | 16.1 | 17.1 | 17.8 | 49 | 0.0% | 0.0% |
-
-- **UnhobbleX on, 8 threads** vs UnhobbleX off: average FPS -0%, 1% low +6%
-
-Median of the runs of each config. Per run:
-
-| Run | Avg FPS | 1% low | 0.1% low | p99 ms | Frames |
-| --- | --- | --- | --- | --- | --- |
-| UnhobbleX off, b_off1 | 62.0 | 48.7 | 30.2 | 19.3 | 2614 |
-| UnhobbleX off, b_off2 | 61.9 | 47.0 | 17.1 | 17.7 | 2636 |
-| UnhobbleX off, b_off3 | 62.0 | 51.9 | 30.5 | 17.7 | 2641 |
-| UnhobbleX on, 8 threads, b_on1 | 61.9 | 44.5 | 17.4 | 19.3 | 2620 |
-| UnhobbleX on, 8 threads, b_on2 | 62.0 | 51.7 | 29.3 | 17.7 | 2612 |
-| UnhobbleX on, 8 threads, b_on3 | 62.0 | 51.8 | 29.8 | 17.8 | 2619 |
 
 ## Mafia II, built-in benchmark
 

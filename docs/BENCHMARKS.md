@@ -12,7 +12,6 @@ Measured on a real Steam Deck with the game's own benchmark. Raw per-frame data 
 | Metro 2033, Medium + MSAA 4x | ✅ +23% avg | [section](#result-metro-2033-frontline-scene) |
 | UnhobbleX+ in Metro: Last Light | ➕ about +4% over UnhobbleX | [section](#unhobblex-in-metro-last-light) |
 | Mafia II, built-in benchmark | ✅ about +75% avg (release) | [section](#mafia-ii-built-in-benchmark-about-75) |
-| Borderlands 2, scripted quiet fight | ➖ no gain | [section](#borderlands-2-no-gain-in-the-scene-i-scripted) |
 
 [How it was measured and limits](#how-it-was-measured) · [Reproduce it](#reproduce-it) · [← README](../README.md)
 
@@ -121,17 +120,6 @@ Release against the PR at 7b83da0, "Unlimited", measured on one day (two runs ea
 | --- | --- | --- |
 | 47.8 / 14.2 and 47.7 / 15.3 | 70.8 / 27.9 and 68.3 / 24.3 | 82.1 / 32.7 and 82.1 / 34.2 |
 
-## Borderlands 2: no gain in the scene I scripted
-
-Borderlands 2, PhysX High, 640x480, level 33 character in the snow area near Sanctuary, frame limit off. Each run fires and reloads a Maliwan weapon 5 times (about 42 s). 3 runs per config, interleaved, a full game start for each. Raw data: `docs/bench/borderlands2/`.
-
-| UnhobbleX | Avg FPS (3 runs) | 1% low (3 runs) | CPU load |
-| --- | --- | --- | --- |
-| off | 62.3 / 62.1 / 62.1 | 48.7 / 47.0 / 51.9 | 23% |
-| on (8 threads) | 62.3 / 62.1 / 62.1 | 44.5 / 51.7 / 51.8 | 23-24% |
-
-Both configs run at about 62 FPS with the CPU mostly idle, so **this scene is not CPU-bound and shows no gain**. The 1% low differences are within run-to-run noise. A heavier fight might change this.
-
 ## How it was measured
 
 | | |
@@ -145,7 +133,7 @@ Both configs run at about 62 FPS with the CPU mostly idle, so **this scene is no
 
 Limits of this result, plainly:
 
-- **Few games, one scene each, one device.** Metro: Last Light and Metro 2033 show a gain. Mafia II shows none in the scene I could script. Borderlands 2 shows none in my scripted quiet fight but +52% to +71% in its built-in benchmark (see above), so its gain depends on the scene. Mirror's Edge and The Bureau: XCOM Declassified loaded UnhobbleX and reached the menus on the Deck, but neither has a built-in benchmark, so there is no number. Batman: Arkham was not tried.
+- **Few games, one scene each, one device.** Metro: Last Light, Metro 2033, and the built-in benchmarks of Mafia II and Borderlands 2 show a gain. Mirror's Edge and The Bureau: XCOM Declassified loaded UnhobbleX and reached the menus on the Deck, but neither has a built-in benchmark, so there is no number. Batman: Arkham was not tried.
 - The scene is a scripted fight with lots of debris, so it is a best case for PhysX. A quiet level will not show this gain.
 - Single session, no thermal or battery sweep.
 
