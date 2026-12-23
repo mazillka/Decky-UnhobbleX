@@ -27,9 +27,10 @@ GAMES = {
     "borderlands2": ("Borderlands 2, scripted fight near Sanctuary", "PhysX High, frame limit off. Not CPU-bound: the CPU is mostly idle and FPS sits at the screen's 60.", [
         ("UnhobbleX off", sorted(B.glob("borderlands2/b_off*.csv"))),
         ("UnhobbleX on, 8 threads", sorted(B.glob("borderlands2/b_on*.csv")))]),
-    "mafia-2": ("Mafia II, Town Hall shootout", "APEX PhysX High, frame limit off. Not CPU-bound: both sit at the 60 FPS screen cap.", [
-        ("UnhobbleX off", sorted(B.glob("mafia-2/nl_off*.csv"))),
-        ("UnhobbleX on, 8 threads", sorted(B.glob("mafia-2/nl_on*.csv")))]),
+    "mafia-2": ("Mafia II, built-in benchmark", "APEX PhysX High, VSync off, frame limit off. Release = UnhobbleX 0.0.1 loader; PR = villevu/UnhobbleX PR #3 at 7b83da0.", [
+        ("UnhobbleX off", sorted(B.glob("mafia-2/bm_off*.csv"))),
+        ("UnhobbleX on, 8 threads", sorted(B.glob("mafia-2/bm_release*.csv"))),
+        ("PR loader, 8 threads", sorted(B.glob("mafia-2/bm_pr*.csv")))]),
 }
 
 # Hand-written: these CSVs need the loading cut described in docs/bench/bl2-builtin/README.md, so they are not recomputed here.

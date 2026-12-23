@@ -64,7 +64,7 @@ The plugin never touches launch options, so it does not clash with frame-generat
 | Metro 2033 | ✅ Tested on a Deck (plugin unpacks the game's own PhysX) |
 | Metro: Last Light | ✅ Tested on a Deck |
 | Borderlands 2 | ✅ Tested on a Deck; **+52% to +71% average FPS** in its built-in benchmark (loader from PR #3), none in a quiet fight I scripted |
-| Mafia II (and demo) | ⚠️ Loader runs; no FPS gain in the scene I tested (it already ran at 60) |
+| Mafia II (and demo) | ✅ About +75% average FPS in the built-in benchmark |
 | Batman: Arkham Asylum, Arkham City | ❔ Supported by UnhobbleX; not tried here |
 
 **Not supported:** games using newer PhysX (Redux editions, Metro Exodus, Borderlands 3) and BioShock (it uses Havok). Back up your saves before trying a new game.
@@ -78,8 +78,9 @@ Real Steam Deck, each game's own benchmark, Advanced PhysX on, frame limit off, 
 | Metro: Last Light | 31.7 avg / 3.4 1% low | **39.2** (+23%) / **7.0** (2.1x) |
 | Metro 2033, Quality Low | 36.7 avg / 6.9 1% low | **72.0** (+96%) / **14.8** (2.1x) |
 | Metro 2033, Medium + MSAA 4x | 21.7 avg / 6.5 1% low | **26.6** (+23%) / **11.4** (1.8x) |
+| Mafia II, built-in benchmark | 13.2 avg / 7.4 1% low | **23.1** (+75%) / **13.1** (1.8x) |
 | Borderlands 2, built-in benchmark, Unlimited (loader from PR #3) | 48.3 avg / 15.3 1% low | **82.1** (+70%) / **29.9** (2.0x) |
-| Mafia II, Borderlands 2 (quiet scripted fight) | no gain | no gain (already at 60) |
+| Borderlands 2 (quiet scripted fight) | no gain | no gain (already at 60) |
 
 <div align="center">
 <img src="docs/img/promo-metro-ll.png" width="720" alt="Metro: Last Light on Steam Deck: +23% average FPS, 2.1x the 1% low">

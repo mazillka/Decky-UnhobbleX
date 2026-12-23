@@ -11,7 +11,7 @@ Measured on a real Steam Deck with the game's own benchmark. Raw per-frame data 
 | Metro: Last Light | ✅ +23% avg | [section](#result-metro-last-light-advanced-physx-on) |
 | Metro 2033, Medium + MSAA 4x | ✅ +23% avg | [section](#result-metro-2033-frontline-scene) |
 | UnhobbleX+ in Metro: Last Light | ➕ about +4% over UnhobbleX | [section](#unhobblex-in-metro-last-light) |
-| Mafia II, scripted scene | ➖ no gain | [section](#mafia-ii-no-gain-in-the-scene-i-scripted) |
+| Mafia II, built-in benchmark | ✅ about +75% avg (release) | [section](#mafia-ii-built-in-benchmark-about-75) |
 | Borderlands 2, scripted quiet fight | ➖ no gain | [section](#borderlands-2-no-gain-in-the-scene-i-scripted) |
 
 [How it was measured and limits](#how-it-was-measured) · [Reproduce it](#reproduce-it) · [← README](../README.md)
@@ -85,16 +85,19 @@ Same benchmark as above (D6, DirectX 10, 1024x768, Quality Low, frame limit off,
 
 A small gain (about 4% average FPS), the same direction in both pairs of launches. It is within what a few more runs could move, so treat it as "slightly better in this scene", not a big win. The data is in `docs/bench/metro-ll-plus/`.
 
-## Mafia II: no gain in the scene I scripted
+## Mafia II: built-in benchmark, about +75%
 
-Mafia II (Classic), APEX PhysX High, "Capture the Town Hall" checkpoint, aiming at the square and firing 5 cycles of 8 shots plus a reload (about 55 s), frame limit off, 2 runs per config. Raw data: `docs/bench/mafia-2/`.
+Mafia II (Classic), Extras > Benchmark, APEX PhysX High, 1280x800, the game's VSync off. "Release" is the UnhobbleX 0.0.1 loader the plugin installs; "PR" is a loader built from [villevu/UnhobbleX PR #3](https://github.com/villevu/UnhobbleX/pull/3) at 7b83da0. 8 threads. Raw data: `docs/bench/mafia-2/bm_*.csv`.
 
-| UnhobbleX | Avg FPS | 1% low | CPU load |
-| --- | --- | --- | --- |
-| off | 60.1 / 60.1 | 50.2 / 50.9 | 30% |
-| on (8 threads) | 60.7 / 60.8 | 44.5 / 44.1 | 46% |
+| Config | Avg FPS (the game's result) | 1% low |
+| --- | --- | --- |
+| Original PhysX | 13.2 / 13.1 / 13.3 | 7.5 / 7.3 |
+| UnhobbleX release | 22.9 / 23.2 / 23.1 | 12.9 / 13.2 |
+| UnhobbleX PR | 25.7 / 26.0 | 13.9 / 13.5 |
 
-Both configs sit at 60 FPS (the screen's refresh rate), so **this scene is not CPU-bound and shows no gain**. With UnhobbleX on, the 1% low was about 6 FPS lower and CPU load higher in both runs, which may be the cost of its threading with nothing to speed up. Two runs per config; not a proof either way. A heavier fight might change this.
+1% low comes from MangoHud frame times over the first ~100 s of the benchmark (two runs per config). The PR loader draws its overlay during the run; the release does not.
+
+An earlier version of this page reported no gain: that was a scripted Town Hall shootout with the game's VSync on, so both sides sat at 60 FPS (`nl_*.csv` in the same folder).
 
 ## Borderlands 2: built-in benchmark, +52% to +71%
 
@@ -111,6 +114,12 @@ Average FPS / 1% low FPS. The game's own **Framerate** setting (Options, Video) 
 - The default Smoothed 22-62 caps the game near 62 FPS, which hides part of the gain. Capped 120 and Unlimited give the same result, so the scene is CPU-bound, not limited.
 - The 1% low roughly doubles. A single-frame minimum is noisy (3 to 12 FPS from hitches), so read the 1% low.
 - One scene, one Deck, one or two runs per cell. The game itself writes no result, so these numbers come from MangoHud, not from the in-game screen.
+
+Release against the PR at 7b83da0, "Unlimited", measured on one day (two runs each, avg FPS / 1% low, the same 53 s after the last loading stall; raw files `d1222_*.csv`):
+
+| Original PhysX | UnhobbleX release 0.0.1 | UnhobbleX PR |
+| --- | --- | --- |
+| 47.8 / 14.2 and 47.7 / 15.3 | 70.8 / 27.9 and 68.3 / 24.3 | 82.1 / 32.7 and 82.1 / 34.2 |
 
 ## Borderlands 2: no gain in the scene I scripted
 

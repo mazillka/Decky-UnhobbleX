@@ -13,7 +13,7 @@ Every number here is computed from the raw per-frame files in [docs/bench](bench
 - [Metro 2033, frontline benchmark, Medium and MSAA 4x](#metro-2033-frontline-benchmark-medium-and-msaa-4x)
 - [Borderlands 2, built-in benchmark](#borderlands-2-built-in-benchmark)
 - [Borderlands 2, scripted fight near Sanctuary](#borderlands-2-scripted-fight-near-sanctuary)
-- [Mafia II, Town Hall shootout](#mafia-ii-town-hall-shootout)
+- [Mafia II, built-in benchmark](#mafia-ii-built-in-benchmark)
 
 ## Metro: Last Light, benchmark scene D6
 
@@ -165,25 +165,29 @@ Median of the runs of each config. Per run:
 | UnhobbleX on, 8 threads, b_on2 | 62.0 | 51.7 | 29.3 | 17.7 | 2612 |
 | UnhobbleX on, 8 threads, b_on3 | 62.0 | 51.8 | 29.8 | 17.8 | 2619 |
 
-## Mafia II, Town Hall shootout
+## Mafia II, built-in benchmark
 
-APEX PhysX High, frame limit off. Not CPU-bound: both sit at the 60 FPS screen cap.
+APEX PhysX High, VSync off, frame limit off. Release = UnhobbleX 0.0.1 loader; PR = villevu/UnhobbleX PR #3 at 7b83da0.
 
-![Mafia II, Town Hall shootout](img/frametimes-mafia-2.svg)
+![Mafia II, built-in benchmark](img/frametimes-mafia-2.svg)
 
 | Config | Runs | Avg FPS | 1% low | 0.1% low | p50 ms | p95 ms | p99 ms | Worst ms | >33 ms | >50 ms |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| UnhobbleX off | 2 | 60.0 | 50.6 | 41.3 | 16.7 | 17.5 | 18.8 | 29 | 0.0% | 0.0% |
-| UnhobbleX on, 8 threads | 2 | 60.0 | 44.3 | 34.9 | 16.7 | 19.7 | 21.2 | 35 | 0.0% | 0.0% |
+| UnhobbleX off | 2 | 17.4 | 7.4 | 6.9 | 53.8 | 119.1 | 132.3 | 144 | 75.8% | 57.7% |
+| UnhobbleX on, 8 threads | 2 | 27.5 | 13.0 | 10.7 | 37.4 | 62.0 | 71.1 | 96 | 63.7% | 17.6% |
+| PR loader, 8 threads | 2 | 30.0 | 13.7 | 11.3 | 35.0 | 56.7 | 66.5 | 94 | 55.5% | 11.9% |
 
-- **UnhobbleX on, 8 threads** vs UnhobbleX off: average FPS -0%, 1% low -12%
+- **UnhobbleX on, 8 threads** vs UnhobbleX off: average FPS +58%, 1% low +76%
+- **PR loader, 8 threads** vs UnhobbleX off: average FPS +73%, 1% low +85%
 
 Median of the runs of each config. Per run:
 
 | Run | Avg FPS | 1% low | 0.1% low | p99 ms | Frames |
 | --- | --- | --- | --- | --- | --- |
-| UnhobbleX off, nl_off1 | 60.0 | 50.2 | 40.3 | 18.9 | 3335 |
-| UnhobbleX off, nl_off2 | 60.0 | 50.9 | 42.4 | 18.8 | 3327 |
-| UnhobbleX on, 8 threads, nl_on1 | 60.0 | 44.5 | 34.1 | 20.9 | 3363 |
-| UnhobbleX on, 8 threads, nl_on2 | 60.0 | 44.1 | 35.8 | 21.5 | 3344 |
+| UnhobbleX off, bm_off1 | 16.7 | 7.5 | 7.0 | 130.9 | 1710 |
+| UnhobbleX off, bm_off2 | 18.0 | 7.3 | 6.9 | 133.7 | 1811 |
+| UnhobbleX on, 8 threads, bm_release1 | 27.6 | 12.9 | 10.3 | 72.3 | 2803 |
+| UnhobbleX on, 8 threads, bm_release2 | 27.3 | 13.2 | 11.1 | 69.9 | 2769 |
+| PR loader, 8 threads, bm_pr1 | 29.9 | 13.9 | 12.0 | 66.8 | 3035 |
+| PR loader, 8 threads, bm_pr2 | 30.1 | 13.5 | 10.5 | 66.3 | 3050 |
 
