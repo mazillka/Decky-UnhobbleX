@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.6
+> The Mafia II hint now reflects the measured gain.
+
+### 🛠 Fixed
+- Mafia II no longer says "Little or no gain": its built-in benchmark runs about 75% faster with UnhobbleX (the earlier test was capped by VSync). The demo now says the gain depends on the scene.
+- Docs: added the Mafia II and Borderlands 2 release vs PR #3 results, and removed a Borderlands 2 scene that was not CPU-bound.
+
 ## 0.4.5
 > Mafia II and its demo are told apart, and the docs list every benchmark.
 
