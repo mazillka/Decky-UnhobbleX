@@ -75,6 +75,17 @@ def test_enable_disable_roundtrip(env):
     assert not (d / "physx_par.txt").exists()
 
 
+def test_experimental_game_gets_its_opt_in_file_until_disabled(env):
+    d = env.install(17410, "mirrors edge", "Binaries")
+    (d / "PhysXCore.dll").write_bytes(CORE)
+    (d / "PhysXLoader.dll").write_bytes(b"original loader")
+    env.main.GAMES[17410]["core"] = CORE_ID
+    assert run(env.p.enable(17410, 0))["ok"]
+    assert (d / "par_allow280.txt").exists()
+    assert run(env.p.disable(17410))["ok"]
+    assert not (d / "par_allow280.txt").exists()
+
+
 def test_set_threads_clamped_and_needs_enable(env):
     assert run(env.p.set_threads(49520, 4))["ok"] is False
     run(env.p.enable(49520, 0))

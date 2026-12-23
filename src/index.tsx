@@ -138,7 +138,7 @@ function Content() {
     return (
       <PanelSection title="UnhobbleX">
         <PanelSectionRow>
-          <Field label="No supported game installed" description="Borderlands 2, Metro 2033, Metro: Last Light, Mafia II, Batman: Arkham Asylum and City" />
+          <Field label="No supported game installed" description="Borderlands 2, Metro 2033, Metro: Last Light, Mafia II, Batman: Arkham Asylum and City, Mirror's Edge" />
         </PanelSectionRow>
       </PanelSection>
     );

@@ -28,7 +28,7 @@ curl -sL https://raw.githubusercontent.com/mazillka/Decky-UnhobbleX/main/scripts
 ## 2. Prepare the game
 Install a supported game and **launch it once**, so it writes its settings.
 
-Supported: Borderlands 2, Metro 2033, Metro: Last Light, Mafia II (and its demo), Batman: Arkham Asylum GOTY, Batman: Arkham City GOTY.
+Supported: Borderlands 2, Metro 2033, Metro: Last Light, Mafia II (and its demo), Batman: Arkham Asylum GOTY, Batman: Arkham City GOTY, Mirror's Edge (experimental).
 
 ## 3. Use it
 1. Press `...` (Quick Access), open Decky, then **UnhobbleX**.

@@ -6,7 +6,7 @@
 ## Store listing
 UnhobbleX spreads the heavy CPU physics of 2010-era PhysX games (debris, fluids, cloth) across multiple cores. This plugin brings it to SteamOS: it downloads the official release (checksum verified), finds your supported Steam games and gives each a one-tap toggle with a thread slider, without Wine. Turning it off restores the original files.
 
-Supported: Borderlands 2, Metro 2033, Metro: Last Light, Mafia II (and demo), Batman: Arkham Asylum and City GOTY. The Arkham games are untested.
+Supported: Borderlands 2, Metro 2033, Metro: Last Light, Mafia II (and demo), Batman: Arkham Asylum and City GOTY, Mirror's Edge (experimental). The Arkham games are untested.
 
 ## Highlights
 - One-tap download of UnhobbleX, verified against the author's `SHA256SUMS.txt`
@@ -17,7 +17,7 @@ Supported: Borderlands 2, Metro 2033, Metro: Last Light, Mafia II (and demo), Ba
 - Open source, MIT
 
 ## Short post (Reddit / Discord / X)
-> Unofficial Decky plugin for UnhobbleX by villevu: multithreaded CPU PhysX for Borderlands 2, Metro, Mafia II, Batman: Arkham. Download, set up and undo from the Quick Access menu. Experimental, feedback welcome: https://github.com/mazillka/Decky-UnhobbleX
+> Unofficial Decky plugin for UnhobbleX by villevu: multithreaded CPU PhysX for Borderlands 2, Metro, Mafia II, Batman: Arkham and Mirror's Edge. Download, set up and undo from the Quick Access menu. Experimental, feedback welcome: https://github.com/mazillka/Decky-UnhobbleX
 > All credit for the tech goes to villevu: https://github.com/villevu/UnhobbleX
 
 ## Honest notes (keep in any promo)
