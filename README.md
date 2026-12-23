@@ -5,6 +5,7 @@
 **Faster PhysX on Steam Deck, one toggle per game.**
 
 [![release](https://img.shields.io/github/v/release/mazillka/Decky-UnhobbleX?color=1d75cc)](https://github.com/mazillka/Decky-UnhobbleX/releases/latest)
+[![downloads](https://img.shields.io/github/downloads/mazillka/Decky-UnhobbleX/total?color=1d75cc)](https://github.com/mazillka/Decky-UnhobbleX/releases)
 [![ci](https://github.com/mazillka/Decky-UnhobbleX/actions/workflows/ci.yml/badge.svg)](https://github.com/mazillka/Decky-UnhobbleX/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-1d75cc)](LICENSE)
 
