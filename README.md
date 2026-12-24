@@ -53,7 +53,7 @@ Later updates (for the plugin and for UnhobbleX) appear as buttons in the same m
 
 1. **Flip the toggle** next to a game.
 2. **Start the game** as usual and turn its PhysX effects on.
-3. **Turn the toggle off** to get the original files back exactly.
+3. **Turn the toggle off** to put the original loader back and remove UnhobbleX's files. (Borderlands 2 keeps its PhysX effects level, see the [guide](docs/GUIDE.md#extra-options).)
 
 The cog button under an enabled game opens:
 
@@ -93,6 +93,8 @@ Real Steam Deck, each game's own benchmark, Advanced PhysX on, frame limit off, 
 <div align="center">
 <img src="docs/img/promo-metro-ll.png" width="720" alt="Metro: Last Light on Steam Deck: +23% average FPS, 2.1x the 1% low">
 </div>
+
+Mafia II: the average is the game's own result for the whole benchmark; the 1% low comes from MangoHud over its first ~100 s. The [detailed page](docs/BENCHMARKS-DETAILED.md) uses only those ~100 s, so its averages differ (17.4 to 27.5, +58%).
 
 It helps in physics-heavy scenes and does not make Advanced PhysX free on four cores. One scene per game, one Deck.
 

@@ -103,7 +103,7 @@ function Content() {
   const [tool, setTool] = useState({ cpus: 8, tool: true, update: false, latest: "", version: "", download: null as number | null, busy: false, prerelease: false });
   const [offline, setOffline] = useState(false);
   const [pending, setPending] = useState(false);
-  const busy = pending || tool.busy;  // the backend remembers a download that outlived a closed panel
+  const busy = pending || tool.busy;  // the backend remembers a job that outlived a closed panel
   const [pu, setPu] = useState<PluginUpd>(null);
   const [failed, setFailed] = useState(false);
   const [showNA, setShowNA] = useState(false);
@@ -150,10 +150,14 @@ function Content() {
               disabled={busy}
               description={`${pu.version} -> ${pu.latest}`}
               // Decky's installer (same route DeckyHub uses): one confirm, then it reloads the plugin
-              onClick={() => run(pluginDownload().then((r) => {
-                if (r.ok) ((window as any).DeckyBackend ?? (window as any).opener?.DeckyBackend)?.call("utilities/install_plugin", r.url, "UnhobbleX", r.latest, r.hash, 2);
-                return r;
-              }))}
+              onClick={() => {
+                const decky = (window as any).DeckyBackend ?? (window as any).opener?.DeckyBackend;
+                if (!decky) return toast({ ok: false, msg: "Can't reach Decky's installer. Restart Decky and try again" });
+                run(pluginDownload().then((r) => {
+                  if (r.ok) decky.call("utilities/install_plugin", r.url, "UnhobbleX", r.latest, r.hash, 2);
+                  return r;
+                }));
+              }}
             >
               Update plugin
             </ButtonItem>
@@ -199,7 +203,7 @@ function Content() {
                 g.running ? "Close the game first"
                   : busy ? "Working..."
                   : !tool.tool ? "Install UnhobbleX first"
-                  : g.state === "enabled" ? <><span style={{ color: "#5ec269" }}>● On</span>{g.hint ? ` · ${g.hint}` : ""}</>
+                  : g.state === "enabled" ? <><span style={{ color: "#5ec269" }}>● On</span>{g.detail || g.hint ? ` · ${g.detail || g.hint}` : ""}</>
                   : g.note ? `Off. ${g.note}`
                   : "Off"
               }

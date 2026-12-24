@@ -464,7 +464,7 @@ def test_second_download_is_refused_and_the_lock_is_released(env, monkeypatch):
         fetch(url, dest)
     monkeypatch.setattr(m, "_fetch", during)
     assert run(env.p.install_tool())["ok"]
-    assert [r["msg"] for r in second] == ["A download is already running"] * 2
+    assert len(second) == 2 and all(not r["ok"] and "still running" in r["msg"] for r in second)
     assert run(env.p.scan())["busy"] is False
     fake_release(monkeypatch, m, z, "0" * 64)
     monkeypatch.setattr(m, "_fetch", fetch)
@@ -472,14 +472,22 @@ def test_second_download_is_refused_and_the_lock_is_released(env, monkeypatch):
     assert run(env.p.scan())["busy"] is False  # released after a failure too
 
 
-def test_update_names_the_games_it_could_not_refresh(env, monkeypatch):
+def test_game_running_during_an_update_is_named_and_refreshed_once_closed(env, monkeypatch):
     m, z = env.main, make_zip()
     run(env.p.enable(49520, 5))
     fake_release(monkeypatch, m, z, hashlib.sha256(z).hexdigest())
     monkeypatch.setattr(m, "_running", lambda appid: True)
     r = run(env.p.install_tool())
     assert r["ok"] and "Borderlands 2" in r["msg"]
-    assert (env.bl2 / "PhysXLoader.dll").read_bytes().startswith(b"ours")
+    run(env.p.scan())
+    assert (env.bl2 / "PhysXLoader.dll").read_bytes().startswith(b"ours")  # still running: untouched
+    monkeypatch.setattr(m, "_running", lambda appid: False)
+    run(env.p.scan())
+    assert (env.bl2 / "PhysXLoader.dll").read_bytes().startswith(b"new ") and not m.PENDING.exists()
+    assert (env.bl2 / "physx_par.txt").read_text() == "5"  # the user's choice survives
+    (env.bl2 / "PhysXLoader.dll").write_bytes(b"own build " + m.MARKER)
+    run(env.p.scan())
+    assert (env.bl2 / "PhysXLoader.dll").read_bytes().startswith(b"own build")  # a scan replaces nothing else
 
 
 def test_one_unwritable_game_does_not_stop_the_others(env, monkeypatch):
@@ -525,3 +533,51 @@ def test_pre_release_switch_keeps_the_known_unhobblex_update(env):
     env.main._LATEST["tag"] = "10.0.0"
     run(env.p.set_prerelease(True))
     assert run(env.p.scan())["update"] is True
+
+
+def test_game_whose_core_changed_while_on_can_still_be_switched_off(env):
+    run(env.p.enable(49520, 5))
+    for change in (lambda p: p.write_bytes(b"core from a game update"), lambda p: p.unlink()):
+        change(env.bl2 / "PhysXCore.dll")
+        g = game(env, 49520)
+        assert g["state"] == "enabled" and "PhysX" in g["detail"]
+        assert run(env.p.enable(49520, 0))["ok"] is False
+    assert run(env.p.disable(49520))["ok"]
+    assert (env.bl2 / "PhysXLoader.dll").read_bytes() == b"original loader"
+
+
+def test_own_core_in_a_bundled_game_must_be_one_unhobblex_knows(env, metro, monkeypatch):
+    (metro / "PhysXCore.dll").write_bytes(b"some other core")
+    assert game(env, 43110)["state"] == "unsupported"
+    assert run(env.p.enable(43110, 0))["ok"] is False and not (metro / "PhysXLoader.dll").exists()
+    size = len(b"some other core")
+    monkeypatch.setitem(env.main.LOCAL_CORES, "2.8.3", [(size, 1)])  # right size, wrong checksum
+    assert game(env, 43110)["state"] == "unsupported"
+    monkeypatch.setitem(env.main.LOCAL_CORES, "2.8.3", [(size, None)])
+    assert run(env.p.enable(43110, 0))["ok"] and not (metro / "UnhobbleX_PhysX").exists()
+
+
+def test_switching_off_during_the_unpack_is_refused(env, metro, monkeypatch):
+    unpack, during = env.main.subprocess.run, []
+
+    def slow_unpack(cmd, **kw):
+        during.append(run(env.p.disable(43110)))
+        unpack(cmd, **kw)
+    monkeypatch.setattr(env.main.subprocess, "run", slow_unpack)
+    assert run(env.p.enable(43110, 0))["ok"]
+    assert during[0]["ok"] is False and game(env, 43110)["state"] == "enabled"
+    assert run(env.p.disable(43110))["ok"]
+
+
+def test_one_unreadable_game_does_not_break_the_panel_or_diagnostics(env, monkeypatch):
+    env.install(43160, "Metro Last Light")
+    status = env.main._status
+
+    def failing_card(appid, d):
+        if appid == 43160:
+            raise OSError(5, "Input/output error")
+        return status(appid, d)
+    monkeypatch.setattr(env.main, "_status", failing_card)
+    assert game(env, 49520)["state"] == "off"
+    assert game(env, 43160)["state"] == "broken" and "Input/output error" in game(env, 43160)["detail"]
+    assert "Input/output error" in run(env.p.diagnostics())["msg"]

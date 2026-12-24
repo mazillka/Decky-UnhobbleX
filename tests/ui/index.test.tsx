@@ -81,6 +81,13 @@ describe("game list", () => {
     expect(api.toast).toHaveBeenCalledWith({ title: "UnhobbleX", body: "done" });
   });
 
+  it("shows what is wrong with a game that is on, and still lets it be switched off", async () => {
+    setup(scanOf([game({ appid: 4, state: "enabled", detail: "unknown PhysX build", hint: "In game: do X" })]));
+    expect(await screen.findByText(/unknown PhysX build/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch", { name: "Game A" }));
+    await waitFor(() => expect(api.fns.disable).toHaveBeenCalledWith(4));
+  });
+
   it("locks a running game", async () => {
     setup(scanOf([game({ running: true })]));
     const sw = await screen.findByRole("switch", { name: "Game A" });
@@ -130,6 +137,13 @@ describe("plugin self-update", () => {
     expect(api.fns.plugin_download).not.toHaveBeenCalled();
     fireEvent.click(button);
     await waitFor(() => expect(call).toHaveBeenCalledWith("utilities/install_plugin", "file:///x.zip", "UnhobbleX", "0.3.8", "abc", 2));
+  });
+
+  it("says so instead of downloading when Decky's installer can't be reached", async () => {
+    setup(scanOf([game()]), { plugin_update: vi.fn().mockResolvedValue(pu), plugin_download: vi.fn().mockResolvedValue(staged) });
+    fireEvent.click(await screen.findByRole("button", { name: "Update plugin" }));
+    await waitFor(() => expect(api.toast).toHaveBeenCalledWith({ title: "UnhobbleX", body: expect.stringContaining("Can't reach") }));
+    expect(api.fns.plugin_download).not.toHaveBeenCalled();
   });
 
   it("does not call Decky's installer when the download failed", async () => {

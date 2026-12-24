@@ -30,5 +30,6 @@ flowchart LR
 ## Safety rules
 - Downloads are checked against the release's `SHA256SUMS.txt` before use.
 - A game is changed only when its PhysX core has the expected size and CRC.
-- The loader is never swapped while the game is running.
+- The loader is never swapped while the game is running. A game missed by an UnhobbleX update for that reason gets the new loader the next time the panel is open with the game closed.
+- One change at a time: downloads and switches share a lock.
 - Turning a game off restores the original loader.
