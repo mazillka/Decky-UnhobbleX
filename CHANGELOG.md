@@ -1,25 +1,28 @@
 # Changelog
 
-## Unreleased
-> Fixes from a full audit: safer switch-off, one download at a time, clearer messages.
+## 0.5.1
+> Safer switching and updating, and clearer messages when something goes wrong. No new games and no speed changes.
 
 ### 🛠 Fixed
-- Switching a game off can no longer leave a cut-off loader file behind when the disk is full.
-- Reopening the panel during a download or a switch no longer lets a second one start and undo or break the first.
-- A game that is running during an UnhobbleX update is named, and gets the new version when you next open the panel with it closed. One game that can't be written no longer stops the others.
-- A game that is on keeps its switch when its PhysX file changes (a game update or a mod), with a warning. Before, it moved to Unavailable and could not be switched off.
-- Metro 2033, Mafia II and Arkham Asylum: a PhysXCore.dll in the game folder is now checked, and refused if UnhobbleX doesn't know it.
-- One game with unreadable files no longer breaks the whole panel or **Copy diagnostics**.
-- **Update plugin** says so when Decky's installer can't be reached.
-- Docs: undo is described exactly, and the two Mafia II measurements are explained.
-- A thread, UnhobbleX+ or PhysX effects change that could not be saved now says why, and the control goes back.
-- With no supported game found, the panel still offers **Copy diagnostics** and **Update plugin**.
-- Default thread counts match UnhobbleX on PCs other than the Deck. The Deck keeps 8.
-- "Include pre-releases" no longer hides a waiting UnhobbleX update.
+- **Full disk.** Before: switching a game off with no space left could leave a broken PhysX file behind. Now: the working file stays until the new one is complete.
+- **One job at a time.** Before: reopening the panel during a download or a switch let you start a second one that could break the first. Now: the switches wait, and a second job is refused with a message.
+- **Updating UnhobbleX while a game runs.** Before: that game could silently stay on the old version, and one game that couldn't be written stopped the others. Now: the message names it, and it gets the new version when you next open the panel with the game closed.
+- **Games changed by an update or a mod.** Before: a game that was on moved to Unavailable and could not be switched off. Now: it keeps its switch and shows a warning.
+- **Metro 2033, Mafia II and Batman: Arkham Asylum.** Before: a different PhysX version in the game folder was not noticed. Now: it is checked, and refused if UnhobbleX doesn't know it.
+- **Unreadable game files.** Before: one such game broke the whole panel and **Copy diagnostics**. Now: only that game shows the problem.
+- **Advanced settings.** Before: a threads, UnhobbleX+ or PhysX effects change that failed to save could look saved. Now: you see why, and the control goes back.
+- **No supported game installed.** Before: the panel showed only a message. Now: it still offers **Copy diagnostics** and **Update plugin**.
+- **Update plugin.** Before: nothing happened if Decky's installer couldn't be reached. Now: it says so.
+- **Include pre-releases.** Before: flipping it could hide a waiting UnhobbleX update. Now: the update stays visible.
+- **Threads on other PCs.** Before: the default could differ from UnhobbleX's own. Now: it matches. The Steam Deck keeps 8.
 
-### 🔧 Changed
-- The plugin's own update is downloaded only after you press **Update plugin**.
-- Borderlands 2: when switching on raises PhysX effects from Off to Medium, the message says so and the first settings file is kept as `WillowEngine.ini.unhobblex.bak`.
+### ✨ Changed
+- **Plugin updates download only when you ask.** The file is fetched after you press **Update plugin**, not when the panel opens.
+- **Borderlands 2.** If switching on raises PhysX effects from Off to Medium, the message says so, and a copy of your first settings file is kept next to it.
+
+### 🧑‍🔧 Try it on your device
+- Checked on a Steam Deck: installing through Decky, the panel, and downloading, switching on, updating and switching off with stand-in game folders.
+- Not tried in a real game with this version. For this version, unpacking PhysX from a game's own installer ran only in automated tests.
 
 ## 0.5.0
 > Mirror's Edge joins the list, as an experimental game.
