@@ -34,7 +34,7 @@ vi.mock("@decky/ui", async () => {
 
 import plugin from "../../src/index";
 
-const game = (o: any = {}) => ({ appid: 1, name: "Game A", state: "off", detail: "", native: true, hint: "", threads: 8, level: null, prefix: "/p", running: false, ...o });
+const game = (o: any = {}) => ({ appid: 1, name: "Game A", state: "off", detail: "", hint: "", threads: 8, level: null, running: false, ...o });
 const scanOf = (games: any[], o: any = {}) => ({ games, cpus: 8, tool: true, update: false, latest: "v1", version: "v1", ...o });
 const ok = { ok: true, msg: "done" };
 
@@ -65,9 +65,11 @@ describe("game list", () => {
     expect(screen.getByText(/In game: do X/)).toBeTruthy();
   });
 
-  it("says so when no supported game is installed", async () => {
-    setup(scanOf([]));
+  it("says so when no supported game is installed, and still offers diagnostics and the plugin update", async () => {
+    setup(scanOf([]), { plugin_update: vi.fn().mockResolvedValue({ version: "1", latest: "2" }) });
     expect(await screen.findByText("No supported game installed")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy diagnostics" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Update plugin" })).toBeTruthy();
   });
 
   it("turning a toggle on or off calls enable / disable with the app id", async () => {
@@ -77,6 +79,13 @@ describe("game list", () => {
     fireEvent.click(screen.getByRole("switch", { name: "On game" }));
     await waitFor(() => expect(api.fns.disable).toHaveBeenCalledWith(9));
     expect(api.toast).toHaveBeenCalledWith({ title: "UnhobbleX", body: "done" });
+  });
+
+  it("shows what is wrong with a game that is on, and still lets it be switched off", async () => {
+    setup(scanOf([game({ appid: 4, state: "enabled", detail: "unknown PhysX build", hint: "In game: do X" })]));
+    expect(await screen.findByText(/unknown PhysX build/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch", { name: "Game A" }));
+    await waitFor(() => expect(api.fns.disable).toHaveBeenCalledWith(4));
   });
 
   it("locks a running game", async () => {
@@ -117,14 +126,33 @@ describe("UnhobbleX install and update", () => {
 });
 
 describe("plugin self-update", () => {
-  const pu = { version: "0.3.7", latest: "0.3.8", url: "file:///x.zip", hash: "abc" };
+  const pu = { version: "0.3.7", latest: "0.3.8" };
+  const staged = { ok: true, msg: "Confirm", latest: "0.3.8", url: "file:///x.zip", hash: "abc" };
 
-  it("asks Decky to install the staged ZIP when a newer plugin exists", async () => {
+  it("downloads only after the button is pressed, then asks Decky to install the staged ZIP", async () => {
     const call = vi.fn();
     (window as any).DeckyBackend = { call };
-    setup(scanOf([game()]), { plugin_update: vi.fn().mockResolvedValue(pu) });
+    setup(scanOf([game()]), { plugin_update: vi.fn().mockResolvedValue(pu), plugin_download: vi.fn().mockResolvedValue(staged) });
+    const button = await screen.findByRole("button", { name: "Update plugin" });
+    expect(api.fns.plugin_download).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    await waitFor(() => expect(call).toHaveBeenCalledWith("utilities/install_plugin", "file:///x.zip", "UnhobbleX", "0.3.8", "abc", 2));
+  });
+
+  it("says so instead of downloading when Decky's installer can't be reached", async () => {
+    setup(scanOf([game()]), { plugin_update: vi.fn().mockResolvedValue(pu), plugin_download: vi.fn().mockResolvedValue(staged) });
     fireEvent.click(await screen.findByRole("button", { name: "Update plugin" }));
-    expect(call).toHaveBeenCalledWith("utilities/install_plugin", "file:///x.zip", "UnhobbleX", "0.3.8", "abc", 2);
+    await waitFor(() => expect(api.toast).toHaveBeenCalledWith({ title: "UnhobbleX", body: expect.stringContaining("Can't reach") }));
+    expect(api.fns.plugin_download).not.toHaveBeenCalled();
+  });
+
+  it("does not call Decky's installer when the download failed", async () => {
+    const call = vi.fn();
+    (window as any).DeckyBackend = { call };
+    setup(scanOf([game()]), { plugin_update: vi.fn().mockResolvedValue(pu), plugin_download: vi.fn().mockResolvedValue({ ok: false, msg: "Checksum mismatch" }) });
+    fireEvent.click(await screen.findByRole("button", { name: "Update plugin" }));
+    await waitFor(() => expect(api.toast).toHaveBeenCalledWith({ title: "UnhobbleX", body: "Checksum mismatch" }));
+    expect(call).not.toHaveBeenCalled();
   });
 
   it("hides the button when already on the latest version", async () => {
@@ -178,6 +206,17 @@ describe("Advanced", () => {
     } finally { vi.useRealTimers(); }
   });
 
+  it.each([
+    ["thrown", vi.fn().mockRejectedValue(new Error("read-only")), "read-only"],
+    ["reported", vi.fn().mockResolvedValue({ ok: false, msg: "refused" }), "refused"],
+  ])("puts the switch back and says why when a change is not saved (%s)", async (_, set_plus, why) => {
+    setup(scanOf([game({ state: "enabled", plus: true, plus_on: false })]), { set_plus });
+    fireEvent.click(await screen.findByRole("button", { name: "Advanced" }));
+    fireEvent.click(screen.getByRole("switch", { name: "UnhobbleX+" }));
+    await waitFor(() => expect(api.toast).toHaveBeenCalledWith({ title: "UnhobbleX", body: expect.stringContaining(why) }));
+    await waitFor(() => expect((screen.getByRole("switch", { name: "UnhobbleX+" }) as HTMLInputElement).checked).toBe(false));
+  });
+
   it("shows the PhysX effects slider only when the game has one", async () => {
     setup(scanOf([game({ appid: 5, name: "BL", state: "enabled", level: 2 }), game({ appid: 6, name: "Metro", state: "enabled", level: null })]));
     const buttons = await screen.findAllByRole("button", { name: "Advanced" });
@@ -209,6 +248,11 @@ describe("offline, notes, progress, diagnostics", () => {
     expect(await screen.findByText("Downloading 42%")).toBeTruthy();
   });
 
+  it("keeps the install button locked while a download from an earlier panel still runs", async () => {
+    setup(scanOf([game()], { tool: false, busy: true, download: 42 }));
+    expect(((await screen.findByRole("button", { name: "Downloading 42%" })) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("copies diagnostics for a bug report", async () => {
     (document as any).execCommand = vi.fn().mockReturnValue(true);
     setup(scanOf([game()]), { diagnostics: vi.fn().mockResolvedValue({ ok: true, msg: "plugin 1" }) });
@@ -225,7 +269,7 @@ describe("panel states", () => {
   });
 
   it("shows the plugin and UnhobbleX versions", async () => {
-    setup(scanOf([game()], { version: "v9" }), { plugin_update: vi.fn().mockResolvedValue({ version: "0.4.2", latest: "0.4.2", url: "", hash: "" }) });
+    setup(scanOf([game()], { version: "v9" }), { plugin_update: vi.fn().mockResolvedValue({ version: "0.4.2", latest: "0.4.2" }) });
     expect(await screen.findByText("Plugin 0.4.2 · UnhobbleX v9")).toBeTruthy();
   });
 });
@@ -258,12 +302,12 @@ describe("stale and broken", () => {
 });
 
 describe("pre-releases", () => {
-  it("has a switch, off by default, that tells the backend and rechecks updates", async () => {
+  it("has a switch, off by default, that tells the backend and rechecks the plugin update", async () => {
     setup(scanOf([game()]), { set_prerelease: vi.fn().mockResolvedValue(ok) });
     const sw = await screen.findByRole("switch", { name: "Include pre-releases" });
     expect((sw as HTMLInputElement).checked).toBe(false);
     fireEvent.click(sw);
     await waitFor(() => expect(api.fns.set_prerelease).toHaveBeenCalledWith(true));
-    await waitFor(() => expect(api.fns.check_update.mock.calls.length).toBeGreaterThan(1));
+    await waitFor(() => expect(api.fns.plugin_update.mock.calls.length).toBeGreaterThan(1));
   });
 });

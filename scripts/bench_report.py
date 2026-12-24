@@ -24,7 +24,7 @@ GAMES = {
     "metro-2033": ("Metro 2033, frontline benchmark, Medium and MSAA 4x", "Advanced PhysX on, 1024x768, Medium, MSAA 4x. Partly GPU-bound, so the gain is smaller.", [
         ("UnhobbleX off", sorted((B / "metro-2033/unhobblex-off").glob("*.csv"))),
         ("UnhobbleX on, 8 threads", sorted((B / "metro-2033/unhobblex-on-8t").glob("*.csv")))]),
-    "mafia-2": ("Mafia II, built-in benchmark", "APEX PhysX High, VSync off, frame limit off. Release = UnhobbleX 0.0.1 loader; PR = villevu/UnhobbleX PR #3 at 7b83da0.", [
+    "mafia-2": ("Mafia II, built-in benchmark", "APEX PhysX High, VSync off, frame limit off. First ~100 s of the benchmark, from MangoHud; the README quotes the game's own average for the whole run (13.2 to 23.1). Release = UnhobbleX 0.0.1 loader; PR = villevu/UnhobbleX PR #3 at 7b83da0.", [
         ("UnhobbleX off", sorted(B.glob("mafia-2/bm_off*.csv"))),
         ("UnhobbleX on, 8 threads", sorted(B.glob("mafia-2/bm_release*.csv"))),
         ("PR loader, 8 threads", sorted(B.glob("mafia-2/bm_pr*.csv")))]),

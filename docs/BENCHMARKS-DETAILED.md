@@ -142,7 +142,7 @@ PhysX Effects High, frame limit off, `Benchmark -benchmark -seconds=85`, frame t
 
 ## Mafia II, built-in benchmark
 
-APEX PhysX High, VSync off, frame limit off. Release = UnhobbleX 0.0.1 loader; PR = villevu/UnhobbleX PR #3 at 7b83da0.
+APEX PhysX High, VSync off, frame limit off. First ~100 s of the benchmark, from MangoHud; the README quotes the game's own average for the whole run (13.2 to 23.1). Release = UnhobbleX 0.0.1 loader; PR = villevu/UnhobbleX PR #3 at 7b83da0.
 
 ![Mafia II, built-in benchmark](img/frametimes-mafia-2.svg)
 

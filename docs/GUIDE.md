@@ -47,20 +47,21 @@ A game that is on shows a green **On**. The cog button under it opens:
 | **UnhobbleX+** | Metro: Last Light | UnhobbleX's extra-savings mode. |
 | **PhysX effects** | Borderlands 2 | The game's PhysX level. |
 
-The toggle only changes files in the game's folder: no launch options and no wrapper, so it does not interfere with other plugins (frame generation, FPS caps and so on).
+The toggle changes files in the game's folder. In Borderlands 2 it also raises PhysX effects from Off to Medium in the game's settings, and turning it off does not lower them again (the first settings file is kept as `WillowEngine.ini.unhobblex.bak`). It uses no launch options and no wrapper, so it does not interfere with other plugins (frame generation, FPS caps and so on).
 
 ### Bottom of the panel
 - **Include pre-releases** (off by default): also offer test builds of this plugin. UnhobbleX itself always stays on its stable release.
 - **Copy diagnostics**: text to paste into a bug report.
 
 ## 4. Undo
-Flip the toggle off: the original loader is restored and UnhobbleX's files are removed. Steam's **Verify integrity of game files** also restores a game.
+Flip the toggle off: the original loader is restored and UnhobbleX's files are removed. Do this before you uninstall the plugin: Steam's **Verify integrity of game files** can bring back changed files, but don't count on it to remove added ones, and some games (such as Metro 2033) have no loader of their own to bring back.
 
 ## Troubleshooting
 | Problem | Fix |
 | --- | --- |
 | A game is not listed | Only the supported games installed through Steam are shown. |
 | It is under **Unavailable (n)** | Open that row for the reason, for example an unrecognised PhysX build. |
+| **On** with a warning | The game's PhysX file changed after you switched it on. Switch the game off to undo; the warning says what is wrong. |
 | "Verify the game files" | A file is missing: use Steam's *Verify integrity of game files*. |
 | The toggle is greyed out | Close the game first, and press **Install UnhobbleX** if you have not. |
 | **Retry** appears | The plugin backend did not answer; press it, or restart Decky. |

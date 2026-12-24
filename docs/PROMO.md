@@ -12,7 +12,7 @@ Supported: Borderlands 2, Metro 2033, Metro: Last Light, Mafia II (and demo), Ba
 - One-tap download of UnhobbleX, verified against the author's `SHA256SUMS.txt`
 - Detects supported games on the internal drive and SD card
 - One toggle and a thread slider per game, no Wine and no launch options
-- Turning it off restores the original files byte for byte
+- Turning it off puts the original loader back and removes UnhobbleX's files
 - Updates itself and UnhobbleX; optional pre-release builds of the plugin
 - Open source, MIT
 
