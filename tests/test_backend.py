@@ -109,7 +109,7 @@ def test_threads_change_live_when_the_game_runs(env, monkeypatch):
     import struct
     run(env.p.enable(49520, 0))
     p = make_block(env, monkeypatch)
-    monkeypatch.setattr(env.main, "_running", lambda exe: True)
+    monkeypatch.setattr(env.main, "_running", lambda *_: True)
     assert any(g["live"] for g in run(env.p.scan())["games"] if g["appid"] == 49520)
     assert "applied now" in run(env.p.set_threads(49520, 5))["msg"]
     assert struct.unpack_from("<I", p.read_bytes(), 0x1C)[0] == 5
@@ -121,7 +121,7 @@ def test_foreign_or_stale_block_is_ignored(env, monkeypatch, kw):
     run(env.p.enable(49520, 0))
     p = make_block(env, monkeypatch, **kw)
     before = p.read_bytes()
-    monkeypatch.setattr(env.main, "_running", lambda exe: True)
+    monkeypatch.setattr(env.main, "_running", lambda *_: True)
     assert "next game start" in run(env.p.set_threads(49520, 5))["msg"]
     assert p.read_bytes() == before
 
@@ -152,7 +152,7 @@ def test_plus_refused_for_games_without_it(env):
 
 
 def test_running_game_is_not_touched(env, monkeypatch):
-    monkeypatch.setattr(env.main, "_running", lambda exe: True)
+    monkeypatch.setattr(env.main, "_running", lambda *_: True)
     assert run(env.p.enable(49520, 0))["msg"] == "Close the game first"
     assert run(env.p.disable(49520))["ok"] is False
 
@@ -363,7 +363,7 @@ def test_update_swaps_the_tool_and_leaves_no_old_copy(env, monkeypatch):
 
 def test_live_thread_write_survives_a_block_that_just_vanished(env, monkeypatch):
     run(env.p.enable(49520, 0))
-    monkeypatch.setattr(env.main, "_running", lambda exe: True)
+    monkeypatch.setattr(env.main, "_running", lambda *_: True)
     monkeypatch.setattr(env.main, "_live_block", lambda: env.tmp / "gone")
     assert "next game start" in run(env.p.set_threads(49520, 5))["msg"]
 
@@ -476,12 +476,12 @@ def test_game_running_during_an_update_is_named_and_refreshed_once_closed(env, m
     m, z = env.main, make_zip()
     run(env.p.enable(49520, 5))
     fake_release(monkeypatch, m, z, hashlib.sha256(z).hexdigest())
-    monkeypatch.setattr(m, "_running", lambda appid: True)
+    monkeypatch.setattr(m, "_running", lambda *_: True)
     r = run(env.p.install_tool())
     assert r["ok"] and "Borderlands 2" in r["msg"]
     run(env.p.scan())
     assert (env.bl2 / "PhysXLoader.dll").read_bytes().startswith(b"ours")  # still running: untouched
-    monkeypatch.setattr(m, "_running", lambda appid: False)
+    monkeypatch.setattr(m, "_running", lambda *_: False)
     run(env.p.scan())
     assert (env.bl2 / "PhysXLoader.dll").read_bytes().startswith(b"new ") and not m.PENDING.exists()
     assert (env.bl2 / "physx_par.txt").read_text() == "5"  # the user's choice survives
@@ -581,3 +581,39 @@ def test_one_unreadable_game_does_not_break_the_panel_or_diagnostics(env, monkey
     assert game(env, 49520)["state"] == "off"
     assert game(env, 43160)["state"] == "broken" and "Input/output error" in game(env, 43160)["detail"]
     assert "Input/output error" in run(env.p.diagnostics())["msg"]
+
+
+def test_thread_count_survives_off_and_on(env):
+    run(env.p.enable(49520))
+    run(env.p.set_threads(49520, 5))
+    run(env.p.disable(49520))
+    assert not (env.bl2 / "physx_par.txt").exists()
+    assert "(5 threads)" in run(env.p.enable(49520))["msg"]
+
+
+def test_says_when_a_game_update_switched_it_off(env):
+    run(env.p.enable(49520))
+    (env.bl2 / "PhysXLoader.dll").write_bytes(b"original loader")  # Steam put it back
+    g = game(env, 49520)
+    assert g["state"] == "off" and g["reverted"] and "switched it off" in g["detail"]
+    run(env.p.enable(49520))
+    run(env.p.disable(49520))
+    assert not game(env, 49520)["reverted"]  # the user's own switch-off is not reported
+
+
+def test_game_already_on_is_remembered_and_old_settings_are_kept(env):
+    run(env.p.set_prerelease(True))
+    (env.bl2 / "PhysXLoader.dll").write_bytes(b"ours " + env.main.MARKER)  # switched on by an older version
+    game(env, 49520)
+    (env.bl2 / "PhysXLoader.dll").write_bytes(b"original loader")
+    assert game(env, 49520)["reverted"]
+    assert run(env.p.scan())["prerelease"] is True
+
+
+@pytest.mark.parametrize("call", [lambda p: p.set_threads(49520, 4), lambda p: p.set_plus(49520, True)])
+def test_advanced_changes_wait_for_the_running_job(env, call):
+    env.main._BUSY.acquire()
+    try:
+        assert "still running" in run(call(env.p))["msg"]
+    finally:
+        env.main._BUSY.release()

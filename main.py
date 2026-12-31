@@ -155,11 +155,66 @@ def _open(url, timeout=30):
 SETTINGS = HOME / ".local/share/decky-unhobblex-settings.json"
 
 
-def _prerelease():
+_SETTINGS_LOCK = threading.Lock()  # scan and the switches run in different threads
+
+
+def _settings():
+    """{"prerelease": bool, "enabled": [appid], "threads": {"appid": n}}; any key may be missing."""
     try:
-        return bool(json.loads(SETTINGS.read_text()).get("prerelease"))
+        s = json.loads(SETTINGS.read_text())
     except (OSError, ValueError):
-        return False
+        return {}
+    return s if isinstance(s, dict) else {}
+
+
+def _change_settings(change):
+    """Apply change(dict) to the settings file, writing only if something differs."""
+    with _SETTINGS_LOCK:
+        s = _settings()
+        before = json.dumps(s)
+        change(s)
+        if json.dumps(s) != before:
+            SETTINGS.parent.mkdir(parents=True, exist_ok=True)
+            _write(SETTINGS, json.dumps(s).encode())
+
+
+def _remember(appid, on):
+    """Which games the user switched on, so the panel can tell when a game update switched one off."""
+    def change(s):
+        ids = set(s.get("enabled", []))
+        if on is None:  # seen running our loader (e.g. switched on before this was recorded)
+            f = _find(appid)  # checked under the lock: a switch-off may have just finished
+            if f and _is_ours(f[0] / "PhysXLoader.dll"):
+                ids.add(appid)
+        elif on:
+            ids.add(appid)
+        else:
+            ids.discard(appid)
+        if ids or "enabled" in s:
+            s["enabled"] = sorted(ids)
+    try:
+        _change_settings(change)
+    except OSError:  # only a notice depends on it
+        decky.logger.exception("remember")
+
+
+def _keep_threads(appid, n, default):
+    """Keep a non-default thread count across off and on: switching off deletes physx_par.txt."""
+    def change(s):
+        kept = dict(s.get("threads", {}))
+        kept.pop(str(appid), None)
+        if n != default:
+            kept[str(appid)] = n
+        if kept or "threads" in s:
+            s["threads"] = kept
+    try:
+        _change_settings(change)
+    except OSError:
+        decky.logger.exception("keep threads")
+
+
+def _prerelease():
+    return bool(_settings().get("prerelease"))
 
 
 def _release(api, pre=False):
@@ -213,15 +268,23 @@ def _fetch(url, dest, timeout=60):
             _DL["pct"] = None
 
 
-def _put(src, dst):
-    """Copy through a temporary file: a full disk or a crash must not leave half a file at dst."""
+def _atomic(dst, fill):
+    """Write through a temporary file: a full disk or a crash must not leave half a file at dst."""
     tmp = dst.with_name(dst.name + ".new")
     try:
-        shutil.copyfile(src, tmp)
+        fill(tmp)
         os.replace(tmp, dst)
     except OSError:
         tmp.unlink(missing_ok=True)
         raise
+
+
+def _put(src, dst):
+    _atomic(dst, lambda tmp: shutil.copyfile(src, tmp))
+
+
+def _write(dst, data):
+    _atomic(dst, lambda tmp: tmp.write_bytes(data))
 
 
 def _is_ours(path):
@@ -266,19 +329,23 @@ def _live_block():
     return None
 
 
-def _running(appid):
+def _cmdlines():
+    found = []
+    for p in Path("/proc").glob("[0-9]*/cmdline"):
+        try:
+            found.append(p.read_bytes().lower().replace(b"\\", b"/"))
+        except OSError:
+            pass
+    return found
+
+
+def _running(appid, cmdlines=None):
     """Is this game's exe running? Mafia II and its demo share `mafia2.exe`, so match the last folders too."""
     f = _find(appid)
     exe = GAMES[appid]["exe"]
     tail = "/".join([*f[0].parts[-2:], exe]) if f else exe
     tail = tail.lower().replace("\\", "/").encode()
-    for p in Path("/proc").glob("[0-9]*/cmdline"):
-        try:
-            if tail in p.read_bytes().lower().replace(b"\\", b"/"):
-                return True
-        except OSError:
-            pass
-    return False
+    return any(tail in c for c in (_cmdlines() if cmdlines is None else cmdlines))
 
 
 def _physical_cores():
@@ -441,12 +508,17 @@ class Plugin:
     async def scan(self):
         return await asyncio.to_thread(self._scan)  # blocking file and /proc reads: keep them off Decky's event loop
 
-    def _game(self, appid, d):
+    def _game(self, appid, d, cmdlines):
         g = GAMES[appid]
         state, detail = _status(appid, d)
-        running = _running(appid)
+        if state == "enabled":
+            _remember(appid, None)
+        reverted = state == "off" and appid in _settings().get("enabled", [])
+        if reverted:
+            detail = "A game update, file check or reinstall switched it off. Turn it on again"
+        running = _running(appid, cmdlines)
         return {
-            "appid": appid, "name": g["name"], "state": state, "detail": detail,
+            "appid": appid, "name": g["name"], "state": state, "detail": detail, "reverted": reverted,
             "hint": g.get("hint", ""), "note": g.get("note", ""),
             "threads": _threads_of(d) or _default_threads(g), "level": _level(appid),
             "running": running,
@@ -457,12 +529,13 @@ class Plugin:
     def _scan(self):
         _finish_update()
         games = []
+        cmdlines = _cmdlines()  # once for all games: this runs every few seconds
         for appid, g in GAMES.items():
             f = _find(appid)
             if not f:
                 continue
             try:
-                games.append(self._game(appid, f[0]))
+                games.append(self._game(appid, f[0], cmdlines))
             except OSError as e:  # e.g. a failing SD card: the other games and the diagnostics must keep working
                 games.append({"appid": appid, "name": g["name"], "state": "broken", "detail": f"Can't read the game's files: {e}",
                               "hint": "", "threads": _default_threads(g), "level": None, "running": False, "plus_on": False})
@@ -472,7 +545,7 @@ class Plugin:
         return {"games": games, "tool": exe is not None, "version": ver, "update": update,
                 "latest": _LATEST.get("tag", ""), "cpus": os.cpu_count() or 8, "download": _DL["pct"],
                 "busy": _BUSY.locked(),
-                "prerelease": _prerelease()}
+                "prerelease": _prerelease(), "supported": [g["name"] for g in GAMES.values()]}
 
     async def check_update(self):
         """Ask GitHub for the newest UnhobbleX release (the UI calls this once when it opens)."""
@@ -487,7 +560,7 @@ class Plugin:
 
     async def set_prerelease(self, on: bool):
         """Opt in or out of pre-release builds of this plugin (UnhobbleX itself always stays on villevu's stable release)."""
-        SETTINGS.write_text(json.dumps({"prerelease": bool(on)}))
+        _change_settings(lambda s: s.update(prerelease=bool(on)))
         return {"ok": True, "msg": "Pre-releases " + ("included" if on else "left out")}
 
     async def diagnostics(self):
@@ -508,8 +581,9 @@ class Plugin:
         mine = json.loads((Path(decky.DECKY_PLUGIN_DIR) / "package.json").read_text())["version"]
         rel = _release(PLUGIN_API, _prerelease())
         assets = {a["name"]: a["browser_download_url"] for a in rel["assets"]}
-        if not assets["decky-UnhobbleX.zip"].lower().startswith("https://github.com/mazillka/decky-unhobblex/"):
-            raise ValueError("unexpected URL")
+        for n in ("decky-UnhobbleX.zip", "SHA256SUMS.txt"):
+            if not assets[n].lower().startswith("https://github.com/mazillka/decky-unhobblex/"):
+                raise ValueError("unexpected URL")
         latest = rel["tag_name"].lstrip("v")
         if not _newer(latest, mine):  # never offer a downgrade, e.g. after leaving the pre-release channel
             latest = mine
@@ -635,10 +709,12 @@ class Plugin:
                         _put(orig, prev)
                     _put(loader, orig)
             _put(ours, loader)
-            n = max(1, min(32, int(threads or _threads_of(d) or _default_threads(g))))
+            kept = _settings().get("threads", {}).get(str(appid))
+            n = max(1, min(32, int(threads or _threads_of(d) or kept or _default_threads(g))))
             (d / "physx_par.txt").write_text(str(n))
             if g.get("opt_in"):
                 (d / g["opt_in"]).write_text("")
+            _remember(appid, True)
             if _level(appid) == 0:  # PhysX effects off in game: UnhobbleX itself switches them to Medium here
                 r = self._set_level(appid, 2)
                 return {"ok": True, "msg": f"UnhobbleX enabled ({n} threads). " + (
@@ -668,15 +744,22 @@ class Plugin:
                 else:
                     return {"ok": False, "msg": "The saved original loader is gone: verify game files in Steam (that restores it), then switch this off again"}
             added.unlink(missing_ok=True)
+            n = _threads_of(d)
+            if n:
+                _keep_threads(appid, n, _default_threads(g))
             for n in EXTRA_FILES:
                 (d / n).unlink(missing_ok=True)
             shutil.rmtree(d / "UnhobbleX_PhysX", ignore_errors=True)
+            _remember(appid, False)
             return {"ok": True, "msg": "Original PhysX restored"}
         except OSError as e:
             decky.logger.exception("disable")
             return {"ok": False, "msg": str(e)}
 
     async def set_threads(self, appid: int, threads: int):
+        return await _exclusive(self._set_threads, appid, threads)
+
+    def _set_threads(self, appid, threads):
         f = _find(appid)
         if not f:
             return {"ok": False, "msg": "Game not found"}
@@ -698,6 +781,9 @@ class Plugin:
 
     async def set_plus(self, appid: int, on: bool):
         """UnhobbleX+ (extra savings, e.g. settled-particle sleep in Last Light): the loader starts in it when par_enhanced.txt exists."""
+        return await _exclusive(self._set_plus, appid, on)
+
+    def _set_plus(self, appid, on):
         f = _find(appid)
         if not f or not GAMES[appid].get("plus"):
             return {"ok": False, "msg": "Not available for this game"}
@@ -719,6 +805,8 @@ class Plugin:
             return {"ok": False, "msg": "Start the game once so it writes its settings"}
         if _running(appid):
             return {"ok": False, "msg": "Close the game first"}
+        if not os.access(ini, os.W_OK):  # replacing the file would quietly drop a read-only lock the user set
+            return {"ok": False, "msg": "The game's settings file is read-only"}
         try:
             text = ini.read_bytes().decode("utf-8", "surrogateescape")
             new = _LEVEL.sub(lambda m: m.group(1) + str(max(0, min(3, int(level)))), text, count=1)
@@ -726,7 +814,7 @@ class Plugin:
                 bak = ini.with_name(ini.name + ".unhobblex.bak")  # same one-time backup UnhobbleX makes
                 if not bak.exists():
                     _put(ini, bak)
-                ini.write_bytes(new.encode("utf-8", "surrogateescape"))
+                _write(ini, new.encode("utf-8", "surrogateescape"))
             return {"ok": True, "msg": "PhysX effects set"}
         except OSError as e:
             return {"ok": False, "msg": str(e)}

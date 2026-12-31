@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+> Your settings stick, and the panel tells you more. No new games and no speed changes.
+
+### 🛠 Fixed
+- **Physics threads.** Before: switching a game off and on again reset your number. Now: it is kept.
+- **Game updates.** Before: a Steam update, file check or reinstall switched UnhobbleX off without saying so. Now: the panel tells you to turn it on again.
+- **PhysX effects.** Before: a full disk could leave the game's settings file cut short. Now: the old file stays until the new one is complete.
+- **Problems on a game that is on.** Before: they looked like a normal hint. Now: they show as a warning.
+
+### ✨ Changed
+- **Threads and UnhobbleX+** can't be changed while a download or a switch is running; you get a message instead.
+- **Read-only game settings** are refused with their own message.
+
 ## 0.5.1
 > Safer switching and updating, and clearer messages when something goes wrong. No new games and no speed changes.
 

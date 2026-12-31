@@ -6,10 +6,10 @@ import { FaChevronUp, FaCog, FaCube } from "react-icons/fa";
 type Res = { ok: boolean; msg: string };
 type Game = {
   appid: number; name: string; state: "enabled" | "off" | "unsupported" | "broken";
-  detail: string; hint: string; note?: string; running: boolean; live?: boolean; plus?: boolean; plus_on?: boolean; threads: number; level: number | null;
+  detail: string; reverted?: boolean; hint: string; note?: string; running: boolean; live?: boolean; plus?: boolean; plus_on?: boolean; threads: number; level: number | null;
 };
 
-const scan = callable<[], { games: Game[]; cpus: number; tool: boolean; update: boolean; latest: string; version: string; download: number | null; busy: boolean; prerelease: boolean }>("scan");
+const scan = callable<[], { games: Game[]; cpus: number; tool: boolean; update: boolean; latest: string; version: string; download: number | null; busy: boolean; prerelease: boolean; supported: string[] }>("scan");
 const installTool = callable<[], Res>("install_tool");
 const checkUpdate = callable<[], Res>("check_update");
 const diagnostics = callable<[], Res>("diagnostics");
@@ -35,6 +35,7 @@ function copyText(t: string) {
 }
 
 const usable = (g: Game) => g.state !== "unsupported"; // "broken" stays visible: the user can fix it
+const warn = (text: string) => <span style={{ color: "#ffc82c" }}>⚠ {text}</span>;
 const toast = (r: Res) => toaster.toast({ title: "UnhobbleX", body: r.msg });
 /** Toast the result, a thrown backend error included. -> did it work? */
 const report = (p: Promise<Res>) => p.catch((e): Res => ({ ok: false, msg: String(e) })).then((r) => { toast(r); return r.ok; });
@@ -100,7 +101,7 @@ function Advanced({ g, cpus, locked }: { g: Game; cpus: number; locked: boolean 
 
 function Content() {
   const [games, setGames] = useState<Game[] | null>(null);
-  const [tool, setTool] = useState({ cpus: 8, tool: true, update: false, latest: "", version: "", download: null as number | null, busy: false, prerelease: false });
+  const [tool, setTool] = useState({ cpus: 8, tool: true, update: false, latest: "", version: "", download: null as number | null, busy: false, prerelease: false, supported: [] as string[] });
   const [offline, setOffline] = useState(false);
   const [pending, setPending] = useState(false);
   const busy = pending || tool.busy;  // the backend remembers a job that outlived a closed panel
@@ -191,7 +192,7 @@ function Content() {
         )}
         {!games.length && (
           <PanelSectionRow>
-            <Field label="No supported game installed" description="Borderlands 2, Metro 2033, Metro: Last Light, Mafia II, Batman: Arkham Asylum and City, Mirror's Edge" />
+            <Field label="No supported game installed" description={tool.supported?.join(", ")} />
           </PanelSectionRow>
         )}
         {games.filter(usable).map((g) => (
@@ -203,7 +204,8 @@ function Content() {
                 g.running ? "Close the game first"
                   : busy ? "Working..."
                   : !tool.tool ? "Install UnhobbleX first"
-                  : g.state === "enabled" ? <><span style={{ color: "#5ec269" }}>● On</span>{g.detail || g.hint ? ` · ${g.detail || g.hint}` : ""}</>
+                  : g.state === "enabled" ? <><span style={{ color: "#5ec269" }}>● On</span>{g.detail ? <> · {warn(g.detail)}</> : g.hint ? ` · ${g.hint}` : ""}</>
+                  : g.reverted ? warn(g.detail)
                   : g.note ? `Off. ${g.note}`
                   : "Off"
               }
