@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 > Alice: Madness Returns joins the list, with its UnhobbleX+ mode. Neither has been tried on the real game.
 
 ### 🆕 New
