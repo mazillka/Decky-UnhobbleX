@@ -34,14 +34,19 @@ EXTRA_FILES = ["physx_par.txt", "par_enhanced.txt", "physx_processor.txt", "phys
 # own, so UnhobbleX unpacks the one from the PhysX installer that came with the game (path, exe size, where the MSI sits
 # in the exe, runtime version, core identity) into UnhobbleX_PhysX/v<ver>. Both kinds are handled natively here (same
 # steps as UnhobbleX's Install/Remove). `opt_in`: empty file the loader needs before it hooks an experimental game.
+# `loader`: folder under `sub` that the game loads PhysXLoader.dll from, if not `sub` itself (Games.cs LoaderSub).
+# `plus`: the panel's UnhobbleX+ description, only for games whose loader reads par_enhanced.txt at start.
 GAMES = {
     49520: dict(name="Borderlands 2", sub="Binaries/Win32", exe="Borderlands2.exe", core=(4318208, 0x986310DD),
                 ini="Documents/My Games/Borderlands 2/WillowGame/Config/WillowEngine.ini",  # PhysXLevel 0 off .. 3 high
                 hint="In game: Video > PhysX Effects: Medium or High", note="Gain depends on the scene"),
     43160: dict(name="Metro: Last Light", sub="", exe="MetroLL.exe", core=(3421504, 0x31808860), threads=12,
-                needs=["cudart32_41_22.dll"], hint="Original game only (not Redux)", plus=True),
+                needs=["cudart32_41_22.dll"], hint="Original game only (not Redux)", plus="Extra savings: settled debris sleeps"),
     200260: dict(name="Batman: Arkham City GOTY", sub="Binaries/Win32", exe="BatmanAC.exe", core=(3569000, 0x0048B81F),
                  hint="In game: PhysX set to Normal or High"),
+    19680: dict(name="Alice: Madness Returns", sub="Binaries/Win32", loader="PhysXLocal", exe="AliceMadnessReturns.exe",
+                core=(3567104, 0xC5BC4653), hint="In game: Options > Video > PhysX: High",
+                plus="Experimental: lifts the 30 FPS limit (up to 144). Hair and dress may shake"),
     43110: dict(name="Metro 2033", sub="", exe="metro2033.exe", threads=12, hint="In game: Options > Advanced PhysX: on",
                 bundled=dict(path="install/PhysX_10.02.22_9.10.0222_SystemSoftware.exe", size=34304352,
                              msi=(6152915, 27258376), ver="2.8.3", core=(3650912, 0x2A41ECCE))),
@@ -184,7 +189,7 @@ def _remember(appid, on):
         ids = set(s.get("enabled", []))
         if on is None:  # seen running our loader (e.g. switched on before this was recorded)
             f = _find(appid)  # checked under the lock: a switch-off may have just finished
-            if f and _is_ours(f[0] / "PhysXLoader.dll"):
+            if f and _is_ours(_loader_dir(appid, f[0]) / "PhysXLoader.dll"):
                 ids.add(appid)
         elif on:
             ids.add(appid)
@@ -404,6 +409,11 @@ def _pin(d, b):
         os.replace(fresh, dest)
 
 
+def _loader_dir(appid, d):
+    """Where the game's PhysXLoader.dll, and every file UnhobbleX writes beside it, live."""
+    return d / GAMES[appid].get("loader", "")
+
+
 def _core_problem(g, d):
     """Why UnhobbleX can't speed this game up: (state, detail), or None."""
     core, b = d / "PhysXCore.dll", g.get("bundled")
@@ -423,6 +433,8 @@ def _core_problem(g, d):
         return "broken", "PhysXCore.dll is missing: verify the game files in Steam"
     if core.stat().st_size != g["core"][0] or _crc_cached(core) != g["core"][1]:
         return "unsupported", "This game version has a PhysX build UnhobbleX doesn't know"
+    if g.get("loader") and not (d / g["loader"] / "PhysXLoader.dll").exists():
+        return "broken", "PhysXLoader.dll is missing: verify the game files in Steam"
     for n in g.get("needs", []):
         if not (d / n).exists():
             return "broken", f"{n} is missing: verify the game files in Steam"
@@ -433,7 +445,7 @@ def _status(appid, d):
     """-> (state, detail). state: enabled | off | unsupported | broken. While our loader is in place the state is always
     "enabled", so the game can be switched off; detail then holds what is wrong, or nothing."""
     problem = _core_problem(GAMES[appid], d)
-    if _is_ours(d / "PhysXLoader.dll"):
+    if _is_ours(_loader_dir(appid, d) / "PhysXLoader.dll"):
         return "enabled", problem[1] if problem else ""
     return problem or ("off", "Original PhysX")
 
@@ -446,13 +458,14 @@ def _refresh_loaders(appids):
     left = []
     for appid in appids:
         f = _find(appid)
-        if not f or not _is_ours(f[0] / "PhysXLoader.dll"):
+        loader = _loader_dir(appid, f[0]) / "PhysXLoader.dll" if f else None
+        if not loader or not _is_ours(loader):
             continue
         if _running(appid):
             left.append(appid)
             continue
         try:
-            _put(_our_loader(), f[0] / "PhysXLoader.dll")
+            _put(_our_loader(), loader)
         except OSError as e:  # one unwritable game must not stop the others
             decky.logger.warning("loader of %s not updated: %s", GAMES[appid]["name"], e)
             left.append(appid)
@@ -517,13 +530,14 @@ class Plugin:
         if reverted:
             detail = "A game update, file check or reinstall switched it off. Turn it on again"
         running = _running(appid, cmdlines)
+        ld = _loader_dir(appid, d)
         return {
             "appid": appid, "name": g["name"], "state": state, "detail": detail, "reverted": reverted,
             "hint": g.get("hint", ""), "note": g.get("note", ""),
-            "threads": _threads_of(d) or _default_threads(g), "level": _level(appid),
+            "threads": _threads_of(ld) or _default_threads(g), "level": _level(appid),
             "running": running,
             "live": bool(running and _live_block()),
-            "plus": bool(g.get("plus")), "plus_on": (d / "par_enhanced.txt").exists(),
+            "plus": g.get("plus", ""), "plus_on": (ld / "par_enhanced.txt").exists(),
         }
 
     def _scan(self):
@@ -684,6 +698,7 @@ class Plugin:
         if not g or not f:
             return {"ok": False, "msg": "Game not found"}
         d = f[0]
+        ld = _loader_dir(appid, d)
         problem = _core_problem(g, d)
         if problem:
             return {"ok": False, "msg": problem[1]}
@@ -697,23 +712,23 @@ class Plugin:
         try:
             if g.get("bundled"):  # first: nothing is touched if the unpack fails
                 _pin(d, g["bundled"])
-            ours, loader, orig = _our_loader(), d / "PhysXLoader.dll", d / ORIG
+            ours, loader, orig = _our_loader(), ld / "PhysXLoader.dll", ld / ORIG
             if state == "off" and not loader.exists():  # the game used the system loader: remember to delete ours on disable
-                (d / ADDED).write_text("Original installation used the system loader; Remove deletes only UnhobbleX's local loader.")
+                (ld / ADDED).write_text("Original installation used the system loader; Remove deletes only UnhobbleX's local loader.")
             elif state == "off":
                 if not orig.exists():
                     _put(loader, orig)
                 elif orig.read_bytes() != loader.read_bytes():  # game was updated: keep what must come back
-                    prev = d / (ORIG + ".previous")
+                    prev = ld / (ORIG + ".previous")
                     if not prev.exists():
                         _put(orig, prev)
                     _put(loader, orig)
             _put(ours, loader)
             kept = _settings().get("threads", {}).get(str(appid))
-            n = max(1, min(32, int(threads or _threads_of(d) or kept or _default_threads(g))))
-            (d / "physx_par.txt").write_text(str(n))
+            n = max(1, min(32, int(threads or _threads_of(ld) or kept or _default_threads(g))))
+            (ld / "physx_par.txt").write_text(str(n))
             if g.get("opt_in"):
-                (d / g["opt_in"]).write_text("")
+                (ld / g["opt_in"]).write_text("")
             _remember(appid, True)
             if _level(appid) == 0:  # PhysX effects off in game: UnhobbleX itself switches them to Medium here
                 r = self._set_level(appid, 2)
@@ -734,7 +749,8 @@ class Plugin:
         d = f[0]
         if _running(appid):
             return {"ok": False, "msg": "Close the game first"}
-        loader, orig, added = d / "PhysXLoader.dll", d / ORIG, d / ADDED
+        ld = _loader_dir(appid, d)
+        loader, orig, added = ld / "PhysXLoader.dll", ld / ORIG, ld / ADDED
         try:
             if loader.exists() and _is_ours(loader):
                 if orig.exists():
@@ -744,12 +760,12 @@ class Plugin:
                 else:
                     return {"ok": False, "msg": "The saved original loader is gone: verify game files in Steam (that restores it), then switch this off again"}
             added.unlink(missing_ok=True)
-            n = _threads_of(d)
+            n = _threads_of(ld)
             if n:
                 _keep_threads(appid, n, _default_threads(g))
             for n in EXTRA_FILES:
-                (d / n).unlink(missing_ok=True)
-            shutil.rmtree(d / "UnhobbleX_PhysX", ignore_errors=True)
+                (ld / n).unlink(missing_ok=True)
+            shutil.rmtree(ld / "UnhobbleX_PhysX", ignore_errors=True)
             _remember(appid, False)
             return {"ok": True, "msg": "Original PhysX restored"}
         except OSError as e:
@@ -763,7 +779,7 @@ class Plugin:
         f = _find(appid)
         if not f:
             return {"ok": False, "msg": "Game not found"}
-        d = f[0]
+        d = _loader_dir(appid, f[0])
         if not _is_ours(d / "PhysXLoader.dll"):
             return {"ok": False, "msg": "Enable UnhobbleX first"}
         n = max(1, min(32, int(threads)))
@@ -787,7 +803,7 @@ class Plugin:
         f = _find(appid)
         if not f or not GAMES[appid].get("plus"):
             return {"ok": False, "msg": "Not available for this game"}
-        d = f[0]
+        d = _loader_dir(appid, f[0])
         if not _is_ours(d / "PhysXLoader.dll"):
             return {"ok": False, "msg": "Enable UnhobbleX first"}
         if on:

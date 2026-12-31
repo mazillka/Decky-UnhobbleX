@@ -617,3 +617,25 @@ def test_advanced_changes_wait_for_the_running_job(env, call):
         assert "still running" in run(call(env.p))["msg"]
     finally:
         env.main._BUSY.release()
+
+
+def test_alice_keeps_loader_and_settings_in_physxlocal(env):
+    d = env.install(19680, "Alice Madness Returns", "Binaries/Win32")
+    ld = d / "PhysXLocal"
+    ld.mkdir()
+    (d / "PhysXCore.dll").write_bytes(CORE)
+    env.main.GAMES[19680]["core"] = CORE_ID
+    assert game(env, 19680)["state"] == "broken"  # no loader of its own: never add one
+    assert run(env.p.enable(19680))["ok"] is False
+    (ld / "PhysXLoader.dll").write_bytes(b"original loader")
+    assert run(env.p.enable(19680, 6))["ok"]
+    assert (ld / "PhysXLoader.dll").read_bytes().endswith(env.main.MARKER)
+    assert (ld / env.main.ORIG).read_bytes() == b"original loader"
+    assert run(env.p.set_plus(19680, True))["ok"] and run(env.p.set_threads(19680, 5))["ok"]
+    g = game(env, 19680)
+    assert g["state"] == "enabled" and g["plus_on"] and g["threads"] == 5
+    assert (ld / "par_enhanced.txt").exists() and not (d / "par_enhanced.txt").exists()
+    assert not (d / "PhysXLoader.dll").exists() and not (d / "physx_par.txt").exists()
+    assert run(env.p.disable(19680))["ok"]
+    assert (ld / "PhysXLoader.dll").read_bytes() == b"original loader"
+    assert not (ld / "par_enhanced.txt").exists() and not (ld / "physx_par.txt").exists()

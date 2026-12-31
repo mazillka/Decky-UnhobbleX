@@ -28,7 +28,7 @@ curl -sL https://raw.githubusercontent.com/mazillka/Decky-UnhobbleX/main/scripts
 ## 2. Prepare the game
 Install a supported game and **launch it once**, so it writes its settings.
 
-Supported: Borderlands 2, Metro 2033, Metro: Last Light, Mafia II (and its demo), Batman: Arkham Asylum GOTY, Batman: Arkham City GOTY, Mirror's Edge (experimental).
+Supported: Borderlands 2, Metro 2033, Metro: Last Light, Mafia II (and its demo), Batman: Arkham Asylum GOTY, Batman: Arkham City GOTY, Alice: Madness Returns (untested), Mirror's Edge (experimental).
 
 ## 3. Use it
 1. Press `...` (Quick Access), open Decky, then **UnhobbleX**.
@@ -44,7 +44,7 @@ A game that is on shows a green **On**. The cog button under it opens:
 | Option | Games | What it does |
 | --- | --- | --- |
 | **Physics threads** | All | Automatic (8 on the Deck). Applies at the next game start; with a newer UnhobbleX loader that has live control, it applies while you play. Your number is kept when you switch the game off and on. |
-| **UnhobbleX+** | Metro: Last Light | UnhobbleX's extra-savings mode. |
+| **UnhobbleX+** | Metro: Last Light, Alice | UnhobbleX's experimental mode. In Last Light it lets settled debris sleep; in Alice it lifts the 30 FPS limit (up to 144), and hair and dress may shake. |
 | **PhysX effects** | Borderlands 2 | The game's PhysX level. |
 
 The toggle changes files in the game's folder. In Borderlands 2 it also raises PhysX effects from Off to Medium in the game's settings, and turning it off does not lower them again (the first settings file is kept as `WillowEngine.ini.unhobblex.bak`). It uses no launch options and no wrapper, so it does not interfere with other plugins (frame generation, FPS caps and so on).

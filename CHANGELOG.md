@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+> Alice: Madness Returns joins the list, with its UnhobbleX+ mode. Neither has been tried on the real game.
+
+### 🆕 New
+- **Alice: Madness Returns (Steam).** You can switch UnhobbleX on for it. Set **PhysX: High** in the game's video options.
+- **UnhobbleX+ for Alice.** Experimental: it lifts the game's limit of about 30 FPS, up to 144. Alice's hair and dress may shake at high frame rates.
+
+### 🧑‍🔧 Try it on your device
+- **Only in automated tests.** Alice was not tried on a device.
+
 ## 0.5.2
 > Your settings stick, and the panel tells you more. No new games and no speed changes.
 

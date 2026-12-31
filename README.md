@@ -60,7 +60,7 @@ The cog button under an enabled game opens:
 | Option | Games |
 | --- | --- |
 | Physics threads | All |
-| UnhobbleX+ | Metro: Last Light |
+| UnhobbleX+ | Metro: Last Light, Alice |
 | PhysX effects level | Borderlands 2 |
 
 The plugin never touches launch options, so it does not clash with frame-generation or other plugins.
@@ -74,6 +74,7 @@ The plugin never touches launch options, so it does not clash with frame-generat
 | Borderlands 2 | ✅ Tested on a Deck; **+52% to +71% average FPS** in its built-in benchmark (loader from PR #3) |
 | Mafia II (and demo) | ✅ About +75% average FPS in the built-in benchmark of the full game |
 | Batman: Arkham Asylum, Arkham City | ❔ Supported by UnhobbleX; not tried here |
+| Alice: Madness Returns | ❔ Supported by UnhobbleX; not tried here |
 | Mirror's Edge | ❔ Experimental: starts with UnhobbleX on a Deck; no measured gain |
 
 **Not supported:** games using newer PhysX (Redux editions, Metro Exodus, Borderlands 3) and BioShock (it uses Havok). Back up your saves before trying a new game.

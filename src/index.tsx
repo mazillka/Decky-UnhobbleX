@@ -6,7 +6,7 @@ import { FaChevronUp, FaCog, FaCube } from "react-icons/fa";
 type Res = { ok: boolean; msg: string };
 type Game = {
   appid: number; name: string; state: "enabled" | "off" | "unsupported" | "broken";
-  detail: string; reverted?: boolean; hint: string; note?: string; running: boolean; live?: boolean; plus?: boolean; plus_on?: boolean; threads: number; level: number | null;
+  detail: string; reverted?: boolean; hint: string; note?: string; running: boolean; live?: boolean; plus?: string; plus_on?: boolean; threads: number; level: number | null;
 };
 
 const scan = callable<[], { games: Game[]; cpus: number; tool: boolean; update: boolean; latest: string; version: string; download: number | null; busy: boolean; prerelease: boolean; supported: string[] }>("scan");
@@ -78,7 +78,7 @@ function Advanced({ g, cpus, locked }: { g: Game; cpus: number; locked: boolean 
       {open && g.plus && (
         <ToggleField
           label="UnhobbleX+"
-          description="Extra savings: settled debris sleeps. Applies at the next game start"
+          description={`${g.plus}. Applies at the next game start`}
           checked={plus} disabled={g.running}
           onChange={(v) => { setPlus_(v); save(setPlus(g.appid, v), () => setPlus_(!!g.plus_on)); }}
         />

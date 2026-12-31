@@ -176,7 +176,7 @@ describe("live threads", () => {
 
 describe("UnhobbleX+", () => {
   it("shows the toggle only for games that offer it and sends the choice", async () => {
-    setup(scanOf([game({ appid: 3, name: "Plus game", state: "enabled", plus: true, plus_on: false }), game({ appid: 4, name: "Plain", state: "enabled" })]));
+    setup(scanOf([game({ appid: 3, name: "Plus game", state: "enabled", plus: "Extra savings", plus_on: false }), game({ appid: 4, name: "Plain", state: "enabled" })]));
     const buttons = await screen.findAllByRole("button", { name: "Advanced" });
     fireEvent.click(buttons[1]);
     expect(screen.queryByRole("switch", { name: "UnhobbleX+" })).toBeNull();
@@ -210,7 +210,7 @@ describe("Advanced", () => {
     ["thrown", vi.fn().mockRejectedValue(new Error("read-only")), "read-only"],
     ["reported", vi.fn().mockResolvedValue({ ok: false, msg: "refused" }), "refused"],
   ])("puts the switch back and says why when a change is not saved (%s)", async (_, set_plus, why) => {
-    setup(scanOf([game({ state: "enabled", plus: true, plus_on: false })]), { set_plus });
+    setup(scanOf([game({ state: "enabled", plus: "Extra savings", plus_on: false })]), { set_plus });
     fireEvent.click(await screen.findByRole("button", { name: "Advanced" }));
     fireEvent.click(screen.getByRole("switch", { name: "UnhobbleX+" }));
     await waitFor(() => expect(api.toast).toHaveBeenCalledWith({ title: "UnhobbleX", body: expect.stringContaining(why) }));
