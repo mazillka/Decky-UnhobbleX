@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.2
 > Your settings stick, and the panel tells you more. No new games and no speed changes.
 
 ### 🛠 Fixed
@@ -12,6 +12,9 @@
 ### ✨ Changed
 - **Threads and UnhobbleX+** can't be changed while a download or a switch is running; you get a message instead.
 - **Read-only game settings** are refused with their own message.
+
+### 🧑‍🔧 Try it on your device
+- **Tested.** Automated tests passed on a Steam Deck, and the plugin installs and starts there. The panel and switching a real game were not tried on a device.
 
 ## 0.5.1
 > Safer switching and updating, and clearer messages when something goes wrong. No new games and no speed changes.
