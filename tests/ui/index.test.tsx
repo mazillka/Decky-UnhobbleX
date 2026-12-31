@@ -311,3 +311,15 @@ describe("pre-releases", () => {
     await waitFor(() => expect(api.fns.plugin_update.mock.calls.length).toBeGreaterThan(1));
   });
 });
+
+describe("warnings", () => {
+  it("says why a game that was switched off by an update is off", async () => {
+    setup(scanOf([game({ reverted: true, detail: "A game update switched it off" })]));
+    expect(await screen.findByText(/A game update switched it off/)).toBeTruthy();
+  });
+
+  it("lists the supported games the backend names when none is installed", async () => {
+    setup(scanOf([], { supported: ["Game X", "Game Y"] }));
+    expect(await screen.findByText("Game X, Game Y")).toBeTruthy();
+  });
+});

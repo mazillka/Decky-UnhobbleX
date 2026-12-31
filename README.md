@@ -115,7 +115,7 @@ This plugin was written with AI assistance (Claude Code, by Anthropic), directed
 - It is checked on a real Steam Deck, not only in tests. The numbers come from real runs, and [docs/BENCHMARKS.md](docs/BENCHMARKS.md) says what was not measured.
 - Games and PhysX builds are copied from UnhobbleX's own tables, never guessed. Anything untested is labelled.
 - It downloads the official UnhobbleX release and checks its SHA-256. It contains none of UnhobbleX's code.
-- UnhobbleX is the work of [villevu](https://github.com/villevu/UnhobbleX). villevu says it was built with coding agents (Claude, Codex, Gemini) plus their own testing, and that it has not had enough testing yet to promise it never breaks a game ([the answer](https://github.com/villevu/UnhobbleX/issues/17)). Steam's *Verify integrity of game files* restores any game this plugin touched.
+- UnhobbleX is the work of [villevu](https://github.com/villevu/UnhobbleX). villevu says it was built with coding agents (Claude, Codex, Gemini) plus their own testing, and that it has not had enough testing yet to promise it never breaks a game ([the answer](https://github.com/villevu/UnhobbleX/issues/17)). Switch your games off before you uninstall the plugin: that restores the original files. Steam's *Verify integrity of game files* can bring back changed files, but don't count on it to remove added ones.
 
 Found something wrong? [Open an issue](https://github.com/mazillka/Decky-UnhobbleX/issues).
 

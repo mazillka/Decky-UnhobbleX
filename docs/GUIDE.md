@@ -43,7 +43,7 @@ A game that is on shows a green **On**. The cog button under it opens:
 
 | Option | Games | What it does |
 | --- | --- | --- |
-| **Physics threads** | All | Automatic (8 on the Deck). Applies at the next game start; with a newer UnhobbleX loader that has live control, it applies while you play. |
+| **Physics threads** | All | Automatic (8 on the Deck). Applies at the next game start; with a newer UnhobbleX loader that has live control, it applies while you play. Your number is kept when you switch the game off and on. |
 | **UnhobbleX+** | Metro: Last Light | UnhobbleX's extra-savings mode. |
 | **PhysX effects** | Borderlands 2 | The game's PhysX level. |
 
@@ -62,6 +62,7 @@ Flip the toggle off: the original loader is restored and UnhobbleX's files are r
 | A game is not listed | Only the supported games installed through Steam are shown. |
 | It is under **Unavailable (n)** | Open that row for the reason, for example an unrecognised PhysX build. |
 | **On** with a warning | The game's PhysX file changed after you switched it on. Switch the game off to undo; the warning says what is wrong. |
+| "A game update, file check or reinstall switched it off" | Steam put the original file back. Switch the game on again. |
 | "Verify the game files" | A file is missing: use Steam's *Verify integrity of game files*. |
 | The toggle is greyed out | Close the game first, and press **Install UnhobbleX** if you have not. |
 | **Retry** appears | The plugin backend did not answer; press it, or restart Decky. |
